@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Shop.Domain.Catalog;
+using Shop.Domain.Inventory;
 using Shop.Infrastructure.Identity;
 using Shop.Infrastructure.Persistence;
 
@@ -17,7 +19,13 @@ public static class DependencyInjection
         var connectionString = configuration.GetConnectionString("Default") ?? string.Empty;
 
         services.AddDbContext<ShopDbContext>(options => options
-            .UseNpgsql(connectionString)
+            .UseNpgsql(connectionString, npgsql =>
+            {
+                // 07: discount_type, product_status and stock_reason are Postgres enums.
+                npgsql.MapEnum<DiscountType>("discount_type");
+                npgsql.MapEnum<ProductStatus>("product_status");
+                npgsql.MapEnum<StockReason>("stock_reason");
+            })
             .UseSnakeCaseNamingConvention());
 
         services

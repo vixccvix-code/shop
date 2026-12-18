@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Shop.Domain.Catalog;
+using Shop.Domain.Inventory;
 using Shop.Infrastructure.Identity;
 
 namespace Shop.Infrastructure.Persistence;
@@ -10,9 +12,26 @@ public sealed class ShopDbContext(DbContextOptions<ShopDbContext> options)
 {
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
 
+    public DbSet<Brand> Brands => Set<Brand>();
+
+    public DbSet<Category> Categories => Set<Category>();
+
+    public DbSet<Product> Products => Set<Product>();
+
+    public DbSet<ProductImage> ProductImages => Set<ProductImage>();
+
+    public DbSet<Tag> Tags => Set<Tag>();
+
+    public DbSet<StockMovement> StockMovements => Set<StockMovement>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+
+        // Postgres enum types are mapped in DependencyInjection (MapEnum); registering them here
+        // as well would create a second, schema-qualified copy of each type.
+
+        builder.ApplyConfigurationsFromAssembly(typeof(ShopDbContext).Assembly);
 
         // BR-7: Identity tables use the names in specs/07-data-model.sql, not AspNet*.
         builder.Entity<AppUser>().ToTable("users");
