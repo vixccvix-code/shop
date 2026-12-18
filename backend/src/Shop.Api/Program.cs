@@ -1,9 +1,11 @@
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.OpenApi.Models;
 using Serilog;
+using Shop.Api.Health;
 using Shop.Api.Middleware;
 using Shop.Application;
 using Shop.Infrastructure;
+using Shop.Infrastructure.Identity;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -52,9 +54,15 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
-// Health checks: /health (06 §5). The database check is added with EF Core in T004.
+// Health checks: /health (06 §5). The database check is registered only when a connection
+// string is configured, so a fresh clone without a database still starts and answers /health.
 builder.Services.AddHealthChecks()
     .AddCheck("self", () => HealthCheckResult.Healthy(), tags: ["live"]);
+
+if (!string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("Default")))
+{
+    builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("db", tags: ["ready"]);
+}
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
@@ -81,6 +89,14 @@ if (!app.Environment.IsDevelopment())
 app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health");
+
+// Seed the first admin from configuration when enabled (dev/staging only).
+if (app.Configuration.GetValue<bool>("Seed:Enabled"))
+{
+    using var scope = app.Services.CreateScope();
+    var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("Seed");
+    await AdminSeeder.SeedAsync(scope.ServiceProvider, app.Configuration, logger);
+}
 
 app.Run();
 
