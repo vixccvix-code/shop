@@ -9,6 +9,28 @@ internal sealed class FakeProductRepository : IProductRepository
 {
     private readonly List<ProductImage> _images = [];
 
+    public Task<bool> TryDeductStockAsync(Guid productId, int quantity, CancellationToken cancellationToken)
+    {
+        if (Product is null || Product.Id != productId || Product.StockQty < quantity)
+        {
+            return Task.FromResult(false);
+        }
+
+        Product.StockQty -= quantity;
+
+        return Task.FromResult(true);
+    }
+
+    public Task RestoreStockAsync(Guid productId, int quantity, CancellationToken cancellationToken)
+    {
+        if (Product is not null && Product.Id == productId)
+        {
+            Product.StockQty += quantity;
+        }
+
+        return Task.CompletedTask;
+    }
+
     public FakeProductRepository(Product? product = null, string? otherSku = null, IEnumerable<ProductImage>? images = null)
     {
         Product = product;

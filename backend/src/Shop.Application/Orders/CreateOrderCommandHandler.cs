@@ -23,7 +23,44 @@ public sealed class CreateOrderCommandHandler(
     INewOrderNotifier notifier)
     : IRequestHandler<CreateOrderCommand, CreateOrderResult>
 {
+    /// <summary>
+    /// Two orders arriving together can deadlock or lose a serialization race inside the database, which is
+    /// what a hundred-at-once test showed: one attempt in a hundred died that way while the rest resolved to
+    /// a clean yes or no. That is a retry, not an error the customer should ever see, so the attempt is
+    /// repeated before the caller hears about it.
+    /// </summary>
     public async Task<CreateOrderResult> Handle(CreateOrderCommand request, CancellationToken cancellationToken)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await AttemptAsync(request, cancellationToken);
+            }
+            catch (Exception exception) when (attempt < 3 && IsTransient(exception))
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(20 * attempt), cancellationToken);
+            }
+        }
+    }
+
+    private static bool IsTransient(Exception exception)
+    {
+        for (var current = exception; current is not null; current = current.InnerException)
+        {
+            // 40001 serialization_failure and 40P01 deadlock_detected. Read by reflection so the application
+            // layer does not take a dependency on the database driver just to recognise two state codes.
+            if (current.GetType().Name == "PostgresException"
+                && current.GetType().GetProperty("SqlState")?.GetValue(current) is "40001" or "40P01")
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private async Task<CreateOrderResult> AttemptAsync(CreateOrderCommand request, CancellationToken cancellationToken)
     {
         if (request.Items.Count == 0)
         {
@@ -147,8 +184,15 @@ public sealed class CreateOrderCommandHandler(
                 LineTotal = product.SalePrice * quantity
             });
 
-            // BR-2: the stock leaves at creation, in this transaction.
-            product.StockQty -= quantity;
+            // BR-2: the stock leaves at creation, in this transaction, and the database decides whether it
+            // may. A tracked read-and-subtract loses to the products' concurrency token the moment two orders
+            // arrive together; a conditional update cannot oversell.
+            if (!await products.TryDeductStockAsync(product.Id, quantity, cancellationToken))
+            {
+                await transaction.RollbackAsync(cancellationToken);
+
+                return new CreateOrderResult(null, 0m, "EGP", "new", "stock.insufficient", [product.Id]);
+            }
         }
 
         order.History.Add(new OrderStatusHistory

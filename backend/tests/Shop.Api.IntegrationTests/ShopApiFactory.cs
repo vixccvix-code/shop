@@ -11,9 +11,21 @@ namespace Shop.Api.IntegrationTests;
 /// </summary>
 public sealed class ShopApiFactory : WebApplicationFactory<Program>
 {
-    public static string ConnectionString =>
-        Environment.GetEnvironmentVariable("ConnectionStrings__Default")
-        ?? "Host=localhost;Port=5433;Database=shop_dev;Username=postgres";
+    public static string ConnectionString
+    {
+        get
+        {
+            var configured = Environment.GetEnvironmentVariable("ConnectionStrings__Default")
+                ?? "Host=localhost;Port=5433;Database=shop_dev;Username=postgres";
+
+            // A hundred concurrent orders otherwise open a hundred connections and Postgres answers 53300.
+            // A bounded pool makes the requests queue for a connection, which is the race the test wants to
+            // create — the database's own limit should not be what decides the result.
+            return configured.Contains("Maximum Pool Size", StringComparison.OrdinalIgnoreCase)
+                ? configured
+                : $"{configured};Maximum Pool Size=20";
+        }
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {

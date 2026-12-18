@@ -92,12 +92,7 @@ public sealed class ChangeOrderStatusCommandHandler(IOrderRepository orders, IPr
         {
             foreach (var item in order.Items)
             {
-                var product = await products.FindAsync(item.ProductId, cancellationToken);
-
-                if (product is not null)
-                {
-                    product.StockQty += item.Quantity;
-                }
+                await products.RestoreStockAsync(item.ProductId, item.Quantity, cancellationToken);
             }
         }
 

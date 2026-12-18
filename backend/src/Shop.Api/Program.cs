@@ -122,7 +122,8 @@ builder.Services.AddRateLimiter(options =>
     options.AddFixedWindowLimiter("orders", limiter =>
     {
         limiter.Window = TimeSpan.FromMinutes(1);
-        limiter.PermitLimit = 10;
+        // Configurable so a test can prove the stock race without the limiter deciding the outcome first.
+        limiter.PermitLimit = builder.Configuration.GetValue("Orders:RateLimit:PermitLimit", 10);
     });
 });
 builder.Services.AddApplication();

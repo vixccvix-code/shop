@@ -6,6 +6,15 @@ namespace Shop.Application.Common.Interfaces;
 /// <summary>The persistence the product commands and queries need. Implemented in Infrastructure.</summary>
 public interface IProductRepository
 {
+    /// <summary>
+    /// Takes stock off a product only if enough is there, as one conditional statement. Two orders arriving
+    /// together cannot both read ten units and both take ten: the database decides, and the loser is told so.
+    /// </summary>
+    Task<bool> TryDeductStockAsync(Guid productId, int quantity, CancellationToken cancellationToken);
+
+    /// <summary>Puts stock back, used when an order is cancelled.</summary>
+    Task RestoreStockAsync(Guid productId, int quantity, CancellationToken cancellationToken);
+
     Task AddAsync(Product product, CancellationToken cancellationToken);
 
     Task<Product?> FindAsync(Guid id, CancellationToken cancellationToken);

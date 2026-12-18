@@ -8,6 +8,28 @@ namespace Shop.Infrastructure.Persistence;
 
 public sealed class ProductRepository(ShopDbContext database) : IProductRepository
 {
+    public async Task<bool> TryDeductStockAsync(Guid productId, int quantity, CancellationToken cancellationToken)
+    {
+        var affected = await database.Products
+            .Where(product => product.Id == productId && product.StockQty >= quantity && !product.IsDeleted)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(product => product.StockQty, product => product.StockQty - quantity)
+                    .SetProperty(product => product.UpdatedAt, DateTimeOffset.UtcNow),
+                cancellationToken);
+
+        return affected == 1;
+    }
+
+    public Task RestoreStockAsync(Guid productId, int quantity, CancellationToken cancellationToken) =>
+        database.Products
+            .Where(product => product.Id == productId)
+            .ExecuteUpdateAsync(
+                setters => setters
+                    .SetProperty(product => product.StockQty, product => product.StockQty + quantity)
+                    .SetProperty(product => product.UpdatedAt, DateTimeOffset.UtcNow),
+                cancellationToken);
+
     public Task AddAsync(Product product, CancellationToken cancellationToken)
     {
         database.Products.Add(product);
