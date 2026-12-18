@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 using Shop.Domain.Catalog;
 using Shop.Domain.Inventory;
+using Shop.Domain.System;
 using Shop.Infrastructure.Persistence;
 
 #nullable disable
@@ -25,6 +26,7 @@ namespace Shop.Infrastructure.Persistence.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "discount_type", new[] { "fixed", "percent" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "product_status", new[] { "draft", "published" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "stock_reason", new[] { "correction", "import", "manual", "order", "order_cancel", "return" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "store_font", new[] { "cairo", "ibm_plex_sans_arabic", "tajawal" });
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
@@ -739,6 +741,79 @@ namespace Shop.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_audit_entity");
 
                     b.ToTable("audit_logs", (string)null);
+                });
+
+            modelBuilder.Entity("Shop.Domain.System.StoreIdentity", b =>
+                {
+                    b.Property<short>("Id")
+                        .HasColumnType("smallint")
+                        .HasColumnName("id");
+
+                    b.Property<string>("BrandColor")
+                        .IsRequired()
+                        .HasMaxLength(7)
+                        .HasColumnType("char(7)")
+                        .HasColumnName("brand_color");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("FaviconUrl")
+                        .HasColumnType("text")
+                        .HasColumnName("favicon_url");
+
+                    b.Property<StoreFont>("FontFamily")
+                        .HasColumnType("store_font")
+                        .HasColumnName("font_family");
+
+                    b.Property<string>("LogoSquareUrl")
+                        .HasColumnType("text")
+                        .HasColumnName("logo_square_url");
+
+                    b.Property<string>("LogoUrl")
+                        .HasColumnType("text")
+                        .HasColumnName("logo_url");
+
+                    b.Property<string>("StoreNameAr")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("store_name_ar");
+
+                    b.Property<string>("StoreNameEn")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("store_name_en");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("Id")
+                        .HasName("pk_store_identity");
+
+                    b.ToTable("store_identity", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_store_identity_brand_color", "brand_color ~ '^#[0-9A-Fa-f]{6}$'");
+
+                            t.HasCheckConstraint("ck_store_identity_single_row", "id = 1");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = (short)1,
+                            BrandColor = "#1F57BE",
+                            CreatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            FontFamily = StoreFont.Cairo,
+                            StoreNameAr = "متجري",
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        });
                 });
 
             modelBuilder.Entity("Shop.Infrastructure.Identity.AppRole", b =>

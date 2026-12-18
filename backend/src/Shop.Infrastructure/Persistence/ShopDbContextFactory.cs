@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore.Design;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure;
 using Shop.Domain.Catalog;
 using Shop.Domain.Inventory;
+using Shop.Domain.System;
 
 namespace Shop.Infrastructure.Persistence;
 
@@ -31,5 +32,6 @@ public sealed class ShopDbContextFactory : IDesignTimeDbContextFactory<ShopDbCon
         npgsql.MapEnum<DiscountType>("discount_type");
         npgsql.MapEnum<ProductStatus>("product_status");
         npgsql.MapEnum<StockReason>("stock_reason");
+        npgsql.MapEnum<StoreFont>("store_font");
     }
 }
