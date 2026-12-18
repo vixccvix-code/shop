@@ -52,6 +52,14 @@ public sealed class PublicCatalogController(ISender sender) : ControllerBase
         return Ok(await sender.Send(query, cancellationToken));
     }
 
+    /// <summary>08 line 54: the client owns the cart; this re-prices it and reports what moved.</summary>
+    [HttpPost("cart/validate")]
+    [ProducesResponseType<Shop.Application.Cart.CartView>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<Shop.Application.Cart.CartView>> ValidateCart(
+        [FromBody] IReadOnlyList<Shop.Application.Cart.CartLineInput> lines,
+        CancellationToken cancellationToken) =>
+        Ok(await sender.Send(new Shop.Application.Cart.ValidateCartQuery(lines), cancellationToken));
+
     [HttpGet("categories/{slug}")]
     [ProducesResponseType<PublicCategoryDetail>(StatusCodes.Status200OK)]
     public async Task<ActionResult<PublicCategoryDetail>> Category(string slug, CancellationToken cancellationToken)

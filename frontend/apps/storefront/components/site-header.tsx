@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { MegaMenu } from './mega-menu';
 import { SearchBox } from './search-box';
+import { CartButton } from './cart-button';
 import { menuHref, type CategoryNode, type MenuNode } from '@/lib/catalog';
 import type { PublicIdentity } from '@/lib/theme';
 
@@ -42,10 +43,7 @@ export function SiteHeader({ identity, categories, menu }: { identity: PublicIde
           <Link href="/wishlist" className="hover:text-brand-600">
             المفضلة
           </Link>
-          <Link href="/cart" className="flex items-center gap-1 hover:text-brand-600">
-            السلة
-            <span className="rounded-full bg-brand-600 px-1.5 text-[10px] font-semibold text-white">0</span>
-          </Link>
+          <CartButton />
         </div>
       </div>
 
