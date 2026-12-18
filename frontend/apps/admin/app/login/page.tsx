@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { Button, Card, Input } from '@shop/ui';
 import { t } from '@shop/i18n';
 
 export default function LoginPage() {
@@ -34,54 +35,49 @@ export default function LoginPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center p-6">
-      <form
-        onSubmit={onSubmit}
-        className="w-full max-w-sm rounded-lg border border-border bg-surface p-6 shadow-e1"
-      >
-        <h1 className="mb-6 text-xl font-semibold">{t('auth.title')}</h1>
+      <Card className="w-full max-w-sm p-6">
+        <form onSubmit={onSubmit}>
+          <h1 className="mb-6 text-xl font-semibold text-content-primary">{t('auth.title')}</h1>
 
-        <label className="mb-4 block">
-          <span className="mb-1 block text-sm text-content-secondary">{t('auth.email')}</span>
-          <input
-            type="email"
-            name="email"
-            dir="ltr"
-            autoComplete="username"
-            required
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            className="w-full rounded-md border border-border bg-page px-3 py-2 text-content-primary"
-          />
-        </label>
+          <label className="mb-4 block">
+            <span className="mb-1 block text-sm text-content-secondary">{t('auth.email')}</span>
+            <Input
+              type="email"
+              name="email"
+              dir="ltr"
+              autoComplete="username"
+              required
+              value={email}
+              invalid={Boolean(error)}
+              onChange={(event) => setEmail(event.target.value)}
+            />
+          </label>
 
-        <label className="mb-4 block">
-          <span className="mb-1 block text-sm text-content-secondary">{t('auth.password')}</span>
-          <input
-            type="password"
-            name="password"
-            dir="ltr"
-            autoComplete="current-password"
-            required
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            className="w-full rounded-md border border-border bg-page px-3 py-2 text-content-primary"
-          />
-        </label>
+          <label className="mb-4 block">
+            <span className="mb-1 block text-sm text-content-secondary">{t('auth.password')}</span>
+            <Input
+              type="password"
+              name="password"
+              dir="ltr"
+              autoComplete="current-password"
+              required
+              value={password}
+              invalid={Boolean(error)}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+          </label>
 
-        {error ? (
-          <p role="alert" className="mb-4 text-sm text-danger">
-            {error}
-          </p>
-        ) : null}
+          {error ? (
+            <p role="alert" className="mb-4 text-sm text-danger-600">
+              {error}
+            </p>
+          ) : null}
 
-        <button
-          type="submit"
-          disabled={busy}
-          className="w-full rounded-md bg-accent px-4 py-2 font-medium text-white disabled:opacity-60"
-        >
-          {busy ? t('common.loading') : t('auth.submit')}
-        </button>
-      </form>
+          <Button type="submit" loading={busy} className="w-full">
+            {t('auth.submit')}
+          </Button>
+        </form>
+      </Card>
     </main>
   );
 }

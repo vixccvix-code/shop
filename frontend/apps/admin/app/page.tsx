@@ -1,3 +1,4 @@
+import { Card, CardBody, CardTitle } from '@shop/ui';
 import { t } from '@shop/i18n';
 
 /**
@@ -6,9 +7,10 @@ import { t } from '@shop/i18n';
 export default function AdminHomePage() {
   return (
     <main className="flex min-h-screen items-center justify-center p-6">
-      <div className="rounded-lg border border-border bg-surface p-6 text-center shadow-e1">
-        <h1 className="text-xl font-semibold">{t('admin.shellPlaceholder')}</h1>
-      </div>
+      <Card className="max-w-md p-6 text-center">
+        <CardTitle>{t('admin.shellPlaceholder')}</CardTitle>
+        <CardBody className="mt-2">{t('auth.title')}</CardBody>
+      </Card>
     </main>
   );
 }
