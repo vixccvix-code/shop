@@ -103,6 +103,28 @@ public sealed class AuditLogTests : IClassFixture<ShopApiFactory>, IAsyncLifetim
         Assert.Equal(1, categoryChanges.Count(changes => changes.Contains(_slug)));
     }
 
+    /// <summary>
+    /// The audit row is written by middleware after the handler has run, so the client can observe the response
+    /// before the row lands. Waiting for it is what the row's own guarantee is: eventually, not before the reply.
+    /// </summary>
+    private static async Task<Shop.Domain.System.AuditLog> WaitForAuditRowAsync(Func<ShopDbContext, Task<Shop.Domain.System.AuditLog?>> read)
+    {
+        for (var attempt = 0; attempt < 20; attempt++)
+        {
+            await using var database = NewContext();
+            var row = await read(database);
+
+            if (row is not null)
+            {
+                return row;
+            }
+
+            await Task.Delay(100);
+        }
+
+        throw new InvalidOperationException("the audit row never appeared");
+    }
+
     [Fact]
     public async Task A_status_change_is_recorded_as_such()
     {
@@ -126,17 +148,18 @@ public sealed class AuditLogTests : IClassFixture<ShopApiFactory>, IAsyncLifetim
         var published = await client.PatchAsJsonAsync($"/api/v1/admin/products/{productId}/status", new { status = "published" });
         Assert.Equal(HttpStatusCode.NoContent, published.StatusCode);
 
-        await using var database = NewContext();
-        var log = await database.AuditLogs
-            .Where(row => row.Entity == "products" && row.EntityId == productId.ToString())
-            .OrderByDescending(row => row.Id)
-            .FirstAsync();
+        var log = await WaitForAuditRowAsync(async database =>
+            await database.AuditLogs
+                .Where(row => row.Entity == "products" && row.EntityId == productId.ToString())
+                .OrderByDescending(row => row.Id)
+                .FirstOrDefaultAsync());
 
         Assert.Equal("status_change", log.Action);
 
         // Cleanup of the product this test created.
-        await database.Products.Where(row => row.Id == productId).ExecuteDeleteAsync();
-        await database.Categories.Where(row => row.Slug == $"{_slug}-2").ExecuteDeleteAsync();
-        await database.AuditLogs.Where(row => row.EntityId == productId.ToString()).ExecuteDeleteAsync();
+        await using var cleanup = NewContext();
+        await cleanup.Products.Where(row => row.Id == productId).ExecuteDeleteAsync();
+        await cleanup.Categories.Where(row => row.Slug == $"{_slug}-2").ExecuteDeleteAsync();
+        await cleanup.AuditLogs.Where(row => row.EntityId == productId.ToString()).ExecuteDeleteAsync();
     }
 }
