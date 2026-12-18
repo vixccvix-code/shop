@@ -1,0 +1,21 @@
+{
+  "name": "@shop/api-client",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema": "./src/generated/schema.d.ts"
+  },
+  "scripts": {
+    "gen": "openapi-typescript \"${OPENAPI_URL:-http://localhost:5080/swagger/v1/swagger.json}\" -o src/generated/schema.d.ts",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "echo \"@shop/api-client has no tests; the contract is the generated schema\" && exit 0"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.4.4",
+    "typescript": "^5.7.2"
+  }
+}
