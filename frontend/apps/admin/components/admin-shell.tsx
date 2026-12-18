@@ -14,13 +14,15 @@ export function AdminShell({ userEmail, children }: { userEmail: string; childre
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   return (
-    <div className="flex h-screen flex-row-reverse bg-page">
-      <aside className="hidden shrink-0 border-s border-border md:block">
+    <div className="flex h-screen bg-page">
+      {/* The document is RTL, so flex-row already places the sidebar on the right, which is the
+          side 05 §1 names ("الاتجاه RTL (الـ Sidebar على اليمين)"). */}
+      <aside className="hidden shrink-0 border-e border-border md:block">
         <Sidebar collapsed={collapsed} />
       </aside>
 
       {drawerOpen ? (
-        <div className="fixed inset-0 z-drawer flex md:hidden">
+        <div className="fixed inset-0 z-drawer flex flex-row-reverse md:hidden">
           <button
             type="button"
             aria-label="إغلاق القائمة"
