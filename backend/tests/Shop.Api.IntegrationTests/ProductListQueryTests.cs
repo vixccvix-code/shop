@@ -50,12 +50,18 @@ public sealed class ProductListQueryTests : IAsyncLifetime
         return product;
     }
 
+    private readonly int _digits = Random.Shared.Next(100000000, 999999999);
+
+    private string _digitsLatin => _digits.ToString();
+
+    private string _digitsAr => string.Concat(_digits.ToString().Select(digit => (char)('٠' + (digit - '0'))));
+
     public async Task InitializeAsync()
     {
         await using var database = NewContext();
 
         database.Products.AddRange(
-            NewProduct($"{_token} تي شيرت قطن ١٢٣٤٥٦٧٨٩", 100m, 35m, 10, ProductStatus.Published, minutesAgo: 30),
+            NewProduct($"{_token} تي شيرت قطن {_digitsAr}", 100m, 35m, 10, ProductStatus.Published, minutesAgo: 30),
             NewProduct($"{_token} بنطلون جينز", 50m, null, 0, ProductStatus.Draft, minutesAgo: 20),
             NewProduct($"{_token} جاكيت شتوي", 200m, null, 5, ProductStatus.Draft, minutesAgo: 10));
 
@@ -73,9 +79,11 @@ public sealed class ProductListQueryTests : IAsyncLifetime
     [Fact]
     public async Task A_search_term_matches_the_normalized_search_text()
     {
-        // The stored name carries Arabic-Indic digits, so searching the Latin digits only matches if
-        // the query was normalized the same way the stored text was.
-        var page = await Handler().Handle(new ProductListQuery(Q: "123456789"), CancellationToken.None);
+        // The stored name carries Arabic-Indic digits, so searching the Latin digits only matches if the query
+        // was normalized the same way the stored text was. The digits are random per run, because a fixed
+        // number also matches any row a killed run left behind, and then this test measures the database's
+        // leftovers rather than the normalization.
+        var page = await Handler().Handle(new ProductListQuery(Q: _digitsLatin), CancellationToken.None);
 
         Assert.Equal(1, page.Total);
         Assert.Contains("تي شيرت", page.Items[0].NameAr);

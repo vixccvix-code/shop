@@ -103,8 +103,10 @@ public sealed class PublicCatalogTests : IClassFixture<ShopApiFactory>, IAsyncLi
 
         Assert.True(items.GetArrayLength() >= 1);
 
-        var card = items.EnumerateArray().First();
-        Assert.Equal(_slug, card.GetProperty("slug").GetString());
+        // Found by slug rather than taken as the first item: the list is shared with every other test class
+        // running in parallel, and one of them can legitimately sort ahead of this product.
+        var card = items.EnumerateArray().FirstOrDefault(item => item.GetProperty("slug").GetString() == _slug);
+        Assert.NotEqual(JsonValueKind.Undefined, card.ValueKind);
         Assert.Equal(160m, card.GetProperty("salePrice").GetDecimal());
         Assert.Equal("low", card.GetProperty("stockStatus").GetString());
 

@@ -37,11 +37,15 @@ public sealed class AdminProductsEndpointTests : IClassFixture<ShopApiFactory>, 
 
         await using var database = new Shop.Infrastructure.Persistence.ShopDbContext(builder.Options);
         await database.Products.Where(product => _created.Contains(product.Id)).ExecuteDeleteAsync();
-        // The category this class seeds for its product bodies goes too.
-        await database.Categories.Where(category => category.Slug.StartsWith("t104-cat-")).ExecuteDeleteAsync();
+        // Only the categories this instance created. A prefix match here deletes categories that other test
+        // classes are using right now, and the product they are creating then fails on a category that no
+        // longer exists — which is what made this test fail in one full run out of ten and pass alone.
+        await database.Categories.Where(category => _createdCategories.Contains(category.Id)).ExecuteDeleteAsync();
     }
 
     private Guid _categoryId;
+
+    private readonly List<Guid> _createdCategories = [];
 
     private static object ProductBody(decimal price, decimal? percent, string? sku, Guid categoryId) => new
     {
@@ -86,6 +90,7 @@ public sealed class AdminProductsEndpointTests : IClassFixture<ShopApiFactory>, 
         await database.SaveChangesAsync();
 
         _categoryId = category.Id;
+        _createdCategories.Add(category.Id);
         return _categoryId;
     }
 
