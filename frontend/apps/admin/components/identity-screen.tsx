@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Badge, Button, Card, CardTitle, Input } from '@shop/ui';
+import { Badge, Button, Card, CardTitle, formatDateTime, Input } from '@shop/ui';
 
 type Identity = {
   storeNameAr: string;
@@ -239,7 +239,7 @@ export function IdentityScreen({ identity, initialPreview }: { identity: Identit
 
           <Card className="p-4">
             <CardTitle className="mb-2">آخر تحديث</CardTitle>
-            <p className="text-sm text-content-secondary">{new Date(identity.updatedAt).toLocaleString('ar-EG')}</p>
+            <p className="text-sm text-content-secondary" dir="ltr">{formatDateTime(identity.updatedAt)}</p>
             {faviconUrl ? <p className="mt-2 text-xs text-content-muted">الفافيكون مضبوط.</p> : null}
           </Card>
 

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Badge, Button, Card, CardTitle, Input, Select } from '@shop/ui';
+import { Badge, Button, Card, CardTitle, DateField, Input, Select } from '@shop/ui';
 
 type Coupon = {
   id: string;
@@ -41,8 +41,8 @@ export function CouponsScreen({ coupons }: { coupons: Coupon[] }) {
       minSubtotal: coupon.minSubtotal?.toString() ?? '',
       maxDiscount: coupon.maxDiscount?.toString() ?? '',
       maxUses: coupon.maxUses?.toString() ?? '',
-      startsAt: coupon.startsAt ? coupon.startsAt.slice(0, 16) : '',
-      endsAt: coupon.endsAt ? coupon.endsAt.slice(0, 16) : '',
+      startsAt: coupon.startsAt ?? '',
+      endsAt: coupon.endsAt ?? '',
       isActive: coupon.isActive
     });
 
@@ -62,8 +62,8 @@ export function CouponsScreen({ coupons }: { coupons: Coupon[] }) {
         minSubtotal: number(form.minSubtotal),
         maxDiscount: number(form.maxDiscount),
         maxUses: number(form.maxUses),
-        startsAt: form.startsAt ? new Date(form.startsAt).toISOString() : null,
-        endsAt: form.endsAt ? new Date(form.endsAt).toISOString() : null,
+        startsAt: form.startsAt || null,
+        endsAt: form.endsAt || null,
         isActive: form.isActive
       })
     }).catch(() => null);
@@ -159,11 +159,11 @@ export function CouponsScreen({ coupons }: { coupons: Coupon[] }) {
           </label>
           <label className="flex flex-col gap-1 text-xs text-content-secondary">
             يبدأ في
-            <Input type="datetime-local" value={form.startsAt} onChange={(event) => setForm({ ...form, startsAt: event.target.value })} />
+            <DateField withTime value={form.startsAt || null} onChange={(iso) => setForm({ ...form, startsAt: iso ?? '' })} />
           </label>
           <label className="flex flex-col gap-1 text-xs text-content-secondary">
             ينتهي في
-            <Input type="datetime-local" value={form.endsAt} onChange={(event) => setForm({ ...form, endsAt: event.target.value })} />
+            <DateField withTime value={form.endsAt || null} onChange={(iso) => setForm({ ...form, endsAt: iso ?? '' })} />
           </label>
           <label className="flex items-center gap-2 pt-5 text-xs text-content-secondary">
             <input type="checkbox" checked={form.isActive} onChange={(event) => setForm({ ...form, isActive: event.target.checked })} />

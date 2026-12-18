@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Badge, Button, Card, CardTitle, Input, Select } from '@shop/ui';
+import { Badge, Button, Card, CardTitle, DateField, Input, Select } from '@shop/ui';
 
 type BannerInput = {
   titleAr: string;
@@ -110,11 +110,7 @@ export function BannersScreen({ banners }: { banners: BannerView[] }) {
     setBusy(true);
     setError(null);
 
-    const payload = {
-      ...form,
-      startsAt: form.startsAt ? new Date(form.startsAt).toISOString() : null,
-      endsAt: form.endsAt ? new Date(form.endsAt).toISOString() : null
-    };
+    const payload = { ...form, startsAt: form.startsAt, endsAt: form.endsAt };
 
     const response = await fetch(editing ? `/api/admin/banners/${editing.id}` : '/api/admin/banners', {
       method: editing ? 'PUT' : 'POST',
@@ -231,19 +227,11 @@ export function BannersScreen({ banners }: { banners: BannerView[] }) {
             </label>
             <label className="flex flex-col gap-1 text-xs text-content-secondary">
               يبدأ في
-              <Input
-                type="datetime-local"
-                value={form.startsAt ? form.startsAt.slice(0, 16) : ''}
-                onChange={(event) => setForm({ ...form, startsAt: event.target.value ? new Date(event.target.value).toISOString() : null })}
-              />
+              <DateField withTime value={form.startsAt} onChange={(iso) => setForm({ ...form, startsAt: iso })} />
             </label>
             <label className="flex flex-col gap-1 text-xs text-content-secondary">
               ينتهي في
-              <Input
-                type="datetime-local"
-                value={form.endsAt ? form.endsAt.slice(0, 16) : ''}
-                onChange={(event) => setForm({ ...form, endsAt: event.target.value ? new Date(event.target.value).toISOString() : null })}
-              />
+              <DateField withTime value={form.endsAt} onChange={(iso) => setForm({ ...form, endsAt: iso })} />
             </label>
           </div>
 
