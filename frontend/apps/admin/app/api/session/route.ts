@@ -4,17 +4,7 @@ import { apiBaseUrl } from '@/lib/api-base-url';
 import { ADMIN_ROLES, REFRESH_COOKIE, SESSION_COOKIE } from '@/lib/session';
 
 type LoginRequest = components['schemas']['LoginRequest'];
-
-/**
- * The API answers /auth/login with this shape, but it does not yet declare a response type in its
- * OpenAPI document, so the generated schema cannot supply it. This is a stopgap; the moment the
- * controller declares its response, delete this type and read it from @shop/api-client/schema.
- */
-type LoginBody = {
-  accessToken: string;
-  accessTokenExpiresAt: string;
-  user: { id: string; email: string; roles: string[]; permissions: string[] };
-};
+type AuthSession = components['schemas']['AuthSession'];
 
 const isAdmin = (roles: readonly string[]) => roles.some((role) => ADMIN_ROLES.includes(role as never));
 
@@ -58,9 +48,11 @@ export async function POST(request: Request) {
     );
   }
 
-  const session = (await upstream.json()) as LoginBody;
+  const session = (await upstream.json()) as AuthSession;
+  const accessToken = session.accessToken;
+  const roles = session.user?.roles ?? [];
 
-  if (!isAdmin(session.user.roles)) {
+  if (!accessToken || !isAdmin(roles)) {
     // 06: the admin app is for store staff only; a customer account is authenticated but forbidden here.
     return NextResponse.json({ code: 'auth.not_admin' }, { status: 403 });
   }
@@ -68,15 +60,15 @@ export async function POST(request: Request) {
   const refresh = refreshFromUpstream(upstream.headers.get('set-cookie'));
   const accessMaxAge = Math.max(
     60,
-    Math.floor((new Date(session.accessTokenExpiresAt).getTime() - Date.now()) / 1000)
+    Math.floor((new Date(session.accessTokenExpiresAt ?? 0).getTime() - Date.now()) / 1000)
   );
 
   const response = NextResponse.json({
     ok: true,
-    user: { email: session.user.email, roles: session.user.roles }
+    user: { email: session.user?.email ?? body.email, roles }
   });
 
-  response.cookies.set(SESSION_COOKIE, session.accessToken, cookieOptions(accessMaxAge));
+  response.cookies.set(SESSION_COOKIE, accessToken, cookieOptions(accessMaxAge));
   if (refresh) {
     response.cookies.set(REFRESH_COOKIE, refresh, cookieOptions(60 * 60 * 24 * 7));
   }

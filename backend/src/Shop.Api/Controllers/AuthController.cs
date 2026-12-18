@@ -23,8 +23,18 @@ public sealed class AuthController(ISender sender, IOptions<JwtOptions> jwtOptio
 
     public sealed record LoginRequest(string Email, string Password);
 
+    /// <summary>The body /auth/login and /auth/refresh answer with. Declared so the generated client has a response shape.</summary>
+    public sealed record AuthUser(string Id, string Email, IReadOnlyList<string> Roles, IReadOnlyList<string> Permissions);
+
+    public sealed record AuthSession(
+        string AccessToken,
+        DateTimeOffset AccessTokenExpiresAt,
+        AuthUser User);
+
     [HttpPost("login")]
     [AllowAnonymous]
+    [ProducesResponseType<AuthSession>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Login([FromBody] LoginRequest request, CancellationToken cancellationToken)
     {
         var result = await sender.Send(new LoginCommand(request.Email, request.Password), cancellationToken);
@@ -43,6 +53,8 @@ public sealed class AuthController(ISender sender, IOptions<JwtOptions> jwtOptio
 
     [HttpPost("refresh")]
     [AllowAnonymous]
+    [ProducesResponseType<AuthSession>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Refresh(CancellationToken cancellationToken)
     {
         var token = Request.Cookies[RefreshCookieName];
@@ -82,18 +94,14 @@ public sealed class AuthController(ISender sender, IOptions<JwtOptions> jwtOptio
         return NoContent();
     }
 
-    private static object Body(AuthResponse response) => new
-    {
-        accessToken = response.AccessToken,
-        accessTokenExpiresAt = response.AccessTokenExpiresAt,
-        user = new
-        {
-            id = response.UserId,
-            email = response.Email,
-            roles = response.Roles,
-            permissions = response.Permissions
-        }
-    };
+    private static AuthSession Body(AuthResponse response) => new(
+        response.AccessToken,
+        response.AccessTokenExpiresAt,
+        new AuthUser(
+            response.UserId.ToString(),
+            response.Email,
+            response.Roles,
+            response.Permissions));
 
     private void SetRefreshCookie(AuthResponse response)
     {
