@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Shop.Domain.Catalog;
 using Shop.Domain.Inventory;
+using Shop.Domain.Content;
 using Shop.Domain.System;
 using Shop.Infrastructure.Identity;
 
@@ -28,6 +29,8 @@ public sealed class ShopDbContext(DbContextOptions<ShopDbContext> options)
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     public DbSet<StoreIdentity> StoreIdentities => Set<StoreIdentity>();
+
+    public DbSet<StaticPage> StaticPages => Set<StaticPage>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

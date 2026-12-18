@@ -34,6 +34,7 @@ public static class DependencyInjection
 
         // T115: the store identity, its cache and the storefront revalidation.
         services.AddScoped<IStoreIdentityStore, StoreIdentityStore>();
+        services.AddScoped<IStaticPageReader, StaticPageReader>();
         services.AddSingleton<ISettingsCache, MemorySettingsCache>();
 
 
