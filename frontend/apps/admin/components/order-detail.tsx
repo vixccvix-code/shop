@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { Badge, Button, Card, CardTitle, formatDateTime } from '@shop/ui';
+import { Badge, Button, Card, CardTitle, formatDateTime, formatMoney } from '@shop/ui';
 
 type Detail = {
   id: string;
@@ -105,18 +105,18 @@ export function OrderDetail({ order }: { order: Detail }) {
                   <td className="p-2">{item.nameAr}</td>
                   <td className="p-2 font-mono text-xs text-content-muted" dir="ltr">{item.sku}</td>
                   <td className="p-2">{item.quantity}</td>
-                  <td className="p-2">{item.unitPrice}</td>
-                  <td className="p-2 font-semibold">{item.lineTotal}</td>
+                  <td className="p-2">{formatMoney(item.unitPrice)}</td>
+                  <td className="p-2 font-semibold">{formatMoney(item.lineTotal)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
 
           <div className="mt-3 flex flex-col gap-1 border-t border-border pt-3 text-sm">
-            <div className="flex justify-between text-content-secondary"><span>المنتجات</span><span>{order.subtotal}</span></div>
-            <div className="flex justify-between text-content-secondary"><span>الخصم{order.couponCode ? ` (${order.couponCode})` : ''}</span><span>{order.discountTotal}</span></div>
-            <div className="flex justify-between text-content-secondary"><span>الشحن</span><span>{order.shippingFee}</span></div>
-            <div className="flex justify-between text-base font-bold text-danger-600"><span>الإجمالي</span><span>{order.total} {order.currency}</span></div>
+            <div className="flex justify-between text-content-secondary"><span>المنتجات</span><span>{formatMoney(order.subtotal)}</span></div>
+            <div className="flex justify-between text-content-secondary"><span>الخصم{order.couponCode ? ` (${order.couponCode})` : ''}</span><span>{formatMoney(order.discountTotal)}</span></div>
+            <div className="flex justify-between text-content-secondary"><span>الشحن</span><span>{formatMoney(order.shippingFee)}</span></div>
+            <div className="flex justify-between text-base font-bold text-danger-600"><span>الإجمالي</span><span>{formatMoney(order.total)}</span></div>
           </div>
         </Card>
 

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { Badge, Button, Card, Input, Select, formatDateTime } from '@shop/ui';
+import { Badge, Button, Card, Input, Select, formatDateTime, formatMoney } from '@shop/ui';
 
 type Order = {
   id: string;
@@ -89,7 +89,7 @@ export function OrdersScreen({ orders, status, query }: { orders: Order[]; statu
                   </td>
                   <td className="p-3 text-content-secondary">{order.city}</td>
                   <td className="p-3 text-content-secondary">{order.itemCount}</td>
-                  <td className="p-3 font-semibold">{order.total} {order.currency}</td>
+                  <td className="p-3 font-semibold">{formatMoney(order.total)}</td>
                   <td className="p-3">
                     <Badge variant={order.status === 'cancelled' || order.status === 'returned' ? 'neutral' : 'success'}>
                       {STATUSES.find((entry) => entry.value === order.status)?.label ?? order.status}
