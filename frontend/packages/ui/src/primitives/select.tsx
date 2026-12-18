@@ -54,7 +54,11 @@ export function Select({
             invalid && 'border-danger-600'
           )}
         >
-          <SelectPrimitive.Value placeholder={placeholder} />
+          {/* The label is resolved here rather than left to Radix's Value, so the chosen option shows in
+              the server-rendered HTML as well as after hydration. */}
+          <span className="truncate text-start">
+            {options.find((option) => option.value === (value ?? defaultValue))?.label ?? placeholder}
+          </span>
           <SelectPrimitive.Icon aria-hidden="true">▾</SelectPrimitive.Icon>
         </SelectPrimitive.Trigger>
         <SelectPrimitive.Portal>
