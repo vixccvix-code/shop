@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ProductCard } from '@shop/ui';
 import { FilterChips, FilterSidebar } from '@/components/filter-sidebar';
+import { MobileFilterSheet } from '@/components/mobile-filter-sheet';
 import { SortSelect } from '@/components/sort-select';
 import { fetchCategory, fetchProducts } from '@/lib/products';
 
@@ -50,7 +51,10 @@ export default async function CategoryPage({
           <h1 className="text-xl font-bold text-content-primary">{category.nameAr}</h1>
           <p className="text-sm text-content-secondary">{page.total} منتج</p>
         </div>
-        <SortSelect value={typeof search.sort === 'string' ? search.sort : 'newest'} basePath={basePath} params={search} />
+        <div className="flex items-center gap-2">
+          <MobileFilterSheet facets={page.facets} params={search} basePath={basePath} />
+          <SortSelect value={typeof search.sort === 'string' ? search.sort : 'newest'} basePath={basePath} params={search} />
+        </div>
       </header>
 
       <FilterChips params={search} basePath={basePath} labels={labels} />
