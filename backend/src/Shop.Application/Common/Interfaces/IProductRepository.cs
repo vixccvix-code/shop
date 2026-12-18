@@ -19,5 +19,15 @@ public interface IProductRepository
     /// <summary>BR-6 puts the brand's name into search_text, so the handlers need it.</summary>
     Task<string?> BrandNameAsync(Guid brandId, CancellationToken cancellationToken);
 
+    Task<int> NextImageSortOrderAsync(Guid productId, CancellationToken cancellationToken);
+
+    Task<bool> HasImagesAsync(Guid productId, CancellationToken cancellationToken);
+
+    Task<ProductImage?> FindImageAsync(Guid productId, Guid imageId, CancellationToken cancellationToken);
+
+    Task AddImageAsync(ProductImage image, CancellationToken cancellationToken);
+
+    void RemoveImage(ProductImage image);
+
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

@@ -14,4 +14,7 @@ public interface IFileStorage
     Task DeleteAsync(string path, CancellationToken cancellationToken);
 
     Task<Stream?> OpenReadAsync(string path, CancellationToken cancellationToken);
+
+    /// <summary>The stored path behind a URL this storage produced, or null when the URL is not ours.</summary>
+    string? PathFromUrl(string? url);
 }

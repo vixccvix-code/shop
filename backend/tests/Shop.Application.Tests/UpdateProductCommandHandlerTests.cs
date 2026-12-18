@@ -82,36 +82,4 @@ public sealed class UpdateProductCommandHandlerTests
         // BR-6: search text is rewritten on save, from the name, the brand and the sku.
         Assert.Equal("تي شيرت t-shirt sku-new", product.SearchText);
     }
-
-    private sealed class FakeProductRepository : IProductRepository
-    {
-        private readonly Product? _product;
-        private readonly string? _otherSku;
-
-        public FakeProductRepository(Product? product = null, string? otherSku = null)
-        {
-            _product = product;
-            _otherSku = otherSku;
-        }
-
-        public Task AddAsync(Product product, CancellationToken cancellationToken) => Task.CompletedTask;
-
-        public Task<Product?> FindAsync(Guid id, CancellationToken cancellationToken) =>
-            Task.FromResult(_product?.Id == id ? _product : null);
-
-        public Task<bool> SkuExistsAsync(string sku, Guid? exceptProductId, CancellationToken cancellationToken) =>
-            Task.FromResult(_otherSku is not null && string.Equals(_otherSku, sku, StringComparison.Ordinal));
-
-        public Task<bool> SlugExistsAsync(string slug, Guid? exceptProductId, CancellationToken cancellationToken) =>
-            Task.FromResult(false);
-
-        public Task<string?> BrandNameAsync(Guid brandId, CancellationToken cancellationToken) =>
-            Task.FromResult<string?>("زارا");
-
-        public Task<(IReadOnlyList<Product> Items, int Total)> ListAsync(
-            ProductListQuery query,
-            CancellationToken cancellationToken) => Task.FromResult<(IReadOnlyList<Product>, int)>(([], 0));
-
-        public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
-    }
 }

@@ -63,6 +63,18 @@ public sealed class LocalFileStorage(IOptions<StorageOptions> options) : IFileSt
         return Task.FromResult<Stream?>(File.OpenRead(full));
     }
 
+    public string? PathFromUrl(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return null;
+        }
+
+        var prefix = _options.PublicBaseUrl.TrimEnd('/') + "/";
+
+        return url.StartsWith(prefix, StringComparison.Ordinal) ? url[prefix.Length..] : null;
+    }
+
     public Task<bool> IsWritableAsync(CancellationToken cancellationToken)
     {
         try

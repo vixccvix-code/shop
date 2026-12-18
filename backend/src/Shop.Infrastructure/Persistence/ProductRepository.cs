@@ -135,5 +135,28 @@ public sealed class ProductRepository(ShopDbContext database) : IProductReposito
         return (items, total);
     }
 
+    public Task<int> NextImageSortOrderAsync(Guid productId, CancellationToken cancellationToken) =>
+        database.ProductImages
+            .Where(image => image.ProductId == productId)
+            .Select(image => (int?)image.SortOrder)
+            .MaxAsync(cancellationToken)
+            .ContinueWith(task => (task.Result ?? -1) + 1, cancellationToken);
+
+    public Task<bool> HasImagesAsync(Guid productId, CancellationToken cancellationToken) =>
+        database.ProductImages.AnyAsync(image => image.ProductId == productId, cancellationToken);
+
+    public Task<ProductImage?> FindImageAsync(Guid productId, Guid imageId, CancellationToken cancellationToken) =>
+        database.ProductImages.FirstOrDefaultAsync(
+            image => image.Id == imageId && image.ProductId == productId,
+            cancellationToken);
+
+    public Task AddImageAsync(ProductImage image, CancellationToken cancellationToken)
+    {
+        database.ProductImages.Add(image);
+        return Task.CompletedTask;
+    }
+
+    public void RemoveImage(ProductImage image) => database.ProductImages.Remove(image);
+
     public Task SaveChangesAsync(CancellationToken cancellationToken) => database.SaveChangesAsync(cancellationToken);
 }
