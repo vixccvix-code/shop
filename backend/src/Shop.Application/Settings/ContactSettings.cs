@@ -38,7 +38,7 @@ public sealed class GetContactSettingsQueryHandler(IStoreSettingsStore settings)
     internal static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web);
 }
 
-public sealed class UpdateContactSettingsCommandHandler(IStoreSettingsStore settings)
+public sealed class UpdateContactSettingsCommandHandler(IStoreSettingsStore settings, IStorefrontRevalidator revalidator)
     : IRequestHandler<UpdateContactSettingsCommand, ContactSettings>
 {
     public async Task<ContactSettings> Handle(UpdateContactSettingsCommand request, CancellationToken cancellationToken)
@@ -51,6 +51,10 @@ public sealed class UpdateContactSettingsCommandHandler(IStoreSettingsStore sett
             Clean(request.Settings.WorkingHours));
 
         await settings.WriteAsync(GetContactSettingsQueryHandler.Key, JsonSerializer.Serialize(cleaned, GetContactSettingsQueryHandler.Options), cancellationToken);
+
+        // The footer is cached on the storefront, so a saved number that takes a minute to appear reads as a
+        // save that did not happen. The identity save revalidates the same tag.
+        await revalidator.RevalidateAsync(["settings"], cancellationToken);
 
         return cleaned;
     }
