@@ -39,3 +39,10 @@ export type { ProductCardData } from './patterns/product-card';
 
 export { formatDate, formatDateTime, parseDateInput } from './format-date';
 export { DateField } from './primitives/date-field';
+
+export { StatCard } from './patterns/stat-card';
+export { ChartCard } from './patterns/chart-card';
+export { DonutChart, type DonutSlice } from './patterns/donut-chart';
+export { BarChart, type BarPoint } from './patterns/bar-chart';
+export { Timeline, type TimelineEntry } from './patterns/timeline';
+export { InsightPanel } from './patterns/insight-panel';
