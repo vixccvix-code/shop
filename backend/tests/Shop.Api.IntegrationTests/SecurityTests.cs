@@ -116,6 +116,62 @@ public sealed class SecurityTests : IClassFixture<ShopApiFactory>
     }
 
     [Fact]
+    public async Task A_product_image_upload_refuses_a_file_that_is_not_an_image()
+    {
+        var client = await AdminApiClient.CreateAsync(_factory);
+
+        // A product to attach the image to, so the refusal is about the bytes and not about a missing product.
+        var category = await client.PostAsJsonAsync("/api/v1/admin/categories", new
+        {
+            parentId = (Guid?)null,
+            nameAr = "قسم لاختبار الرفع",
+            nameEn = "Upload test",
+            slug = $"t601-{Guid.NewGuid():N}"[..18],
+            showInMenu = false,
+            isActive = true
+        });
+        var categoryId = (await category.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+
+        var product = await client.PostAsJsonAsync("/api/v1/admin/products", AdminApiClient.ProductBody(categoryId));
+        var productId = (await product.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+
+        try
+        {
+            using var content = new MultipartFormDataContent();
+            var fake = new ByteArrayContent(Encoding.UTF8.GetBytes("not an image at all"));
+            fake.Headers.ContentType = MediaTypeHeaderValue.Parse("image/png");
+            content.Add(fake, "file", "photo.png");
+
+            var response = await client.PostAsync($"/api/v1/admin/products/{productId}/images", content);
+
+            Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+            Assert.Equal("image.invalid", (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString());
+        }
+        finally
+        {
+            await client.DeleteAsync($"/api/v1/admin/products/{productId}");
+            await client.DeleteAsync($"/api/v1/admin/categories/{categoryId}");
+        }
+    }
+
+    [Fact]
+    public async Task An_upload_over_the_size_limit_is_refused_before_it_is_read()
+    {
+        var client = await AdminApiClient.CreateAsync(_factory);
+
+        using var content = new MultipartFormDataContent();
+        // Eleven megabytes against the endpoint's ten: the refusal has to come from the limit, not from the
+        // decoder having to chew through the whole body first.
+        var big = new ByteArrayContent(new byte[11 * 1024 * 1024]);
+        big.Headers.ContentType = MediaTypeHeaderValue.Parse("image/png");
+        content.Add(big, "desktop", "huge.png");
+
+        var response = await client.PostAsync("/api/v1/admin/banners/upload", content);
+
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+    }
+
+    [Fact]
     public async Task An_upload_that_is_not_an_image_is_refused_whatever_it_is_named()
     {
         var client = await AdminApiClient.CreateAsync(_factory);

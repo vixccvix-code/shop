@@ -100,7 +100,8 @@ public sealed class AuditLogTests : IClassFixture<ShopApiFactory>, IAsyncLifetim
             .ToListAsync();
 
         // changes is jsonb, so the substring match happens here rather than in SQL.
-        Assert.Equal(1, categoryChanges.Count(changes => changes.Contains(_slug)));
+        // A mutation with no body (a DELETE) has a null changes column, so the match has to survive it.
+        Assert.Equal(1, categoryChanges.Count(changes => changes?.Contains(_slug) == true));
     }
 
     /// <summary>

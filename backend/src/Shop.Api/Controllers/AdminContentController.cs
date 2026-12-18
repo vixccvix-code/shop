@@ -62,6 +62,18 @@ public sealed class AdminContentController(ISender sender) : ControllerBase
     [RequestSizeLimit(6 * 1024 * 1024)]
     public async Task<IActionResult> UploadBanner(IFormFile desktop, IFormFile? mobile, CancellationToken cancellationToken)
     {
+        // The endpoint's own ceiling is 6 MB so the body is not read in full; the image limit is 2 MB. A file
+        // between the two used to be refused as "not an image", which is the wrong reason to give a person.
+        const long imageLimit = 2 * 1024 * 1024;
+
+        if (desktop.Length > imageLimit || (mobile is not null && mobile.Length > imageLimit))
+        {
+            return Problem(
+                statusCode: StatusCodes.Status413PayloadTooLarge,
+                title: "The image is too large.",
+                extensions: new Dictionary<string, object?> { ["code"] = "banner.image_too_large" });
+        }
+
         await using var desktopStream = desktop.OpenReadStream();
         await using var mobileStream = mobile?.OpenReadStream();
 
