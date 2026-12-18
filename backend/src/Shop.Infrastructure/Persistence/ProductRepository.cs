@@ -1,10 +1,12 @@
 using Microsoft.EntityFrameworkCore;
+using Shop.Application.Catalog.Products;
 using Shop.Application.Common.Interfaces;
 using Shop.Domain.Catalog;
+using Shop.Domain.Common;
 
 namespace Shop.Infrastructure.Persistence;
 
-internal sealed class ProductRepository(ShopDbContext database) : IProductRepository
+public sealed class ProductRepository(ShopDbContext database) : IProductRepository
 {
     public Task AddAsync(Product product, CancellationToken cancellationToken)
     {
@@ -16,6 +18,7 @@ internal sealed class ProductRepository(ShopDbContext database) : IProductReposi
         database.Products
             .Include(product => product.Categories)
             .Include(product => product.Tags)
+            .Include(product => product.Images)
             .FirstOrDefaultAsync(product => product.Id == id && !product.IsDeleted, cancellationToken);
 
     public Task<bool> SkuExistsAsync(string sku, Guid? exceptProductId, CancellationToken cancellationToken) =>
@@ -30,6 +33,107 @@ internal sealed class ProductRepository(ShopDbContext database) : IProductReposi
 
     public Task<string?> BrandNameAsync(Guid brandId, CancellationToken cancellationToken) =>
         database.Brands.Where(brand => brand.Id == brandId).Select(brand => brand.NameAr).FirstOrDefaultAsync(cancellationToken);
+
+    public async Task<(IReadOnlyList<Product> Items, int Total)> ListAsync(
+        ProductListQuery query,
+        CancellationToken cancellationToken)
+    {
+        var products = database.Products.AsNoTracking().Where(product => !product.IsDeleted);
+
+        if (query.Status is { } status)
+        {
+            var wanted = status == ProductStatusFilter.Published ? ProductStatus.Published : ProductStatus.Draft;
+            products = products.Where(product => product.Status == wanted);
+        }
+
+        if (query.CategoryId is { } categoryId)
+        {
+            products = products.Where(product => product.Categories.Any(link => link.CategoryId == categoryId));
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.CategorySlug))
+        {
+            var slug = query.CategorySlug.Trim();
+            products = products.Where(product => product.Categories.Any(
+                link => database.Categories.Any(category => category.Id == link.CategoryId && category.Slug == slug)));
+        }
+
+        if (query.BrandId is { } brandId)
+        {
+            products = products.Where(product => product.BrandId == brandId);
+        }
+
+        // 08's price filters are what the customer pays, so they compare against the sale price.
+        if (query.MinPrice is { } minPrice)
+        {
+            products = products.Where(product => product.SalePrice >= minPrice);
+        }
+
+        if (query.MaxPrice is { } maxPrice)
+        {
+            products = products.Where(product => product.SalePrice <= maxPrice);
+        }
+
+        if (query.OnSale == true)
+        {
+            products = products.Where(product => product.DiscountType != null && product.SalePrice < product.Price);
+        }
+
+        if (query.InStock is not null)
+        {
+            products = query.InStock.Value
+                ? products.Where(product => product.StockQty > 0)
+                : products.Where(product => product.StockQty <= 0);
+        }
+
+        if (!string.IsNullOrWhiteSpace(query.TagCode))
+        {
+            var tagCode = query.TagCode.Trim();
+            var tagId = await database.Tags
+                .Where(tag => tag.Code == tagCode)
+                .Select(tag => (Guid?)tag.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (tagId is null)
+            {
+                return ([], 0);
+            }
+
+            products = products.Where(product => product.Tags.Any(link => link.TagId == tagId.Value));
+        }
+
+        // BR-6: the query normalizes the same way the stored search text was normalized.
+        if (!string.IsNullOrWhiteSpace(query.Q))
+        {
+            var normalized = ArabicNormalizer.Normalize(query.Q.Trim());
+
+            if (normalized.Length > 0)
+            {
+                // Plain LIKE until T207: this PostgreSQL build has no pg_trgm, so no trigram index.
+                products = products.Where(product => product.SearchText.Contains(normalized));
+            }
+        }
+
+        var total = await products.CountAsync(cancellationToken);
+
+        products = query.Sort switch
+        {
+            ProductSort.PriceAsc => products.OrderBy(product => product.SalePrice).ThenBy(product => product.Id),
+            ProductSort.PriceDesc => products.OrderByDescending(product => product.SalePrice).ThenBy(product => product.Id),
+            ProductSort.BestSelling => products.OrderByDescending(product => product.SalesCount).ThenBy(product => product.Id),
+            ProductSort.Discount => products
+                .OrderByDescending(product => product.Price == 0m ? 0m : (product.Price - product.SalePrice) / product.Price)
+                .ThenBy(product => product.Id),
+            _ => products.OrderByDescending(product => product.CreatedAt).ThenBy(product => product.Id)
+        };
+
+        var items = await products
+            .Skip((query.Page - 1) * query.PageSize)
+            .Take(query.PageSize)
+            .ToListAsync(cancellationToken);
+
+        return (items, total);
+    }
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => database.SaveChangesAsync(cancellationToken);
 }

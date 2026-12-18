@@ -108,6 +108,10 @@ public sealed class UpdateProductCommandHandlerTests
         public Task<string?> BrandNameAsync(Guid brandId, CancellationToken cancellationToken) =>
             Task.FromResult<string?>("زارا");
 
+        public Task<(IReadOnlyList<Product> Items, int Total)> ListAsync(
+            ProductListQuery query,
+            CancellationToken cancellationToken) => Task.FromResult<(IReadOnlyList<Product>, int)>(([], 0));
+
         public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
 }
