@@ -23,7 +23,7 @@ public sealed class ShopApiFactory : WebApplicationFactory<Program>
             // create — the database's own limit should not be what decides the result.
             return configured.Contains("Maximum Pool Size", StringComparison.OrdinalIgnoreCase)
                 ? configured
-                : $"{configured};Maximum Pool Size=20";
+                : $"{configured};Maximum Pool Size=80";
         }
     }
 
@@ -39,6 +39,9 @@ public sealed class ShopApiFactory : WebApplicationFactory<Program>
                 ["Jwt:Audience"] = "shop-clients-tests",
                 ["Jwt:SigningKey"] = "integration-tests-signing-key-not-for-any-real-use",
                 ["ConnectionStrings:Default"] = ConnectionString,
+                // A GET that answers 500 under load was the shape of two unexplained failures: forty test
+                // classes in parallel, each opening its own context, against a pool of twenty connections.
+                ["Serilog:MinimumLevel:Override:Microsoft.AspNetCore"] = "Warning",
                 // Every test signs in at least once. The limiter is proved on purpose in SecurityTests, with a
                 // host of its own and a limit of three; the rest of the suite must not be what it measures.
                 ["Auth:RateLimit:PermitLimit"] = "10000",

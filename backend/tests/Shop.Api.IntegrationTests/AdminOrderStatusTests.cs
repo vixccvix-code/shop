@@ -70,15 +70,20 @@ public sealed class AdminOrderStatusTests : IClassFixture<ShopApiFactory>, IAsyn
 
         // The order is placed through the public endpoint, so the test moves a real order rather than a
         // fixture that might not match what the shop writes.
-        var created = await (await _factory.CreateClient().PostAsJsonAsync("/api/v1/orders", new
+        var orderResponse = await _factory.CreateClient().PostAsJsonAsync("/api/v1/orders", new
         {
             customer = new { name = "شهاب محمد", phone = "01146606441", email = (string?)null },
             address = new { city = City, area = (string?)null, line = "٥ شارع الجمهورية" },
             notes = (string?)null,
             couponCode = (string?)null,
             items = new[] { new { productId = _productId, quantity = 3 } }
-        })).Content.ReadFromJsonAsync<JsonElement>();
+        });
 
+        // Named rather than assumed: when this setup fails, the next assertion used to read a body that was not
+        // an order and throw something that said nothing about why.
+        Assert.Equal(HttpStatusCode.Created, orderResponse.StatusCode);
+
+        var created = await orderResponse.Content.ReadFromJsonAsync<JsonElement>();
         _orderNumber = created.GetProperty("orderNumber").GetString()!;
 
         await using var after = NewContext();
@@ -115,7 +120,12 @@ public sealed class AdminOrderStatusTests : IClassFixture<ShopApiFactory>, IAsyn
         var list = await (await client.GetAsync($"/api/v1/admin/orders?q={_orderNumber}")).Content.ReadFromJsonAsync<JsonElement>();
         Assert.Contains(_orderNumber, list.EnumerateArray().Select(item => item.GetProperty("orderNumber").GetString()));
 
-        var detail = await (await client.GetAsync($"/api/v1/admin/orders/{_orderId}")).Content.ReadFromJsonAsync<JsonElement>();
+        // The status code first: a problem response carries a numeric `status`, and reading that as a string
+        // threw an exception that hid which response had come back.
+        var detailResponse = await client.GetAsync($"/api/v1/admin/orders/{_orderId}");
+        Assert.Equal(HttpStatusCode.OK, detailResponse.StatusCode);
+
+        var detail = await detailResponse.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("new", detail.GetProperty("status").GetString());
         Assert.Equal(1, detail.GetProperty("items").GetArrayLength());
         Assert.Equal(1, detail.GetProperty("history").GetArrayLength());
@@ -241,7 +251,12 @@ public sealed class AdminOrderStatusTests : IClassFixture<ShopApiFactory>, IAsyn
         var problem = await refused.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("order.status_transition", problem.GetProperty("code").GetString());
 
-        var detail = await (await client.GetAsync($"/api/v1/admin/orders/{_orderId}")).Content.ReadFromJsonAsync<JsonElement>();
+        // The status code first: a problem response carries a numeric `status`, and reading that as a string
+        // threw an exception that hid which response had come back.
+        var detailResponse = await client.GetAsync($"/api/v1/admin/orders/{_orderId}");
+        Assert.Equal(HttpStatusCode.OK, detailResponse.StatusCode);
+
+        var detail = await detailResponse.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("new", detail.GetProperty("status").GetString());
         Assert.Equal(7, await StockAsync());
     }
