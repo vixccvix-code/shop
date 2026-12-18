@@ -1,3 +1,4 @@
+using Asp.Versioning;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.OpenApi.Models;
 using Serilog;
@@ -19,6 +20,22 @@ builder.Host.UseSerilog((context, services, configuration) => configuration
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
+// T004b: every route lives under /api/v1 (BR-5). The version comes from the URL segment and is
+// never assumed, so a request without /v1 cannot match a versioned route.
+builder.Services.AddApiVersioning(options =>
+{
+    options.DefaultApiVersion = new ApiVersion(1, 0);
+    options.ApiVersionReader = new UrlSegmentApiVersionReader();
+    options.AssumeDefaultVersionWhenUnspecified = false;
+    options.ReportApiVersions = true;
+})
+.AddMvc()
+.AddApiExplorer(options =>
+{
+    options.GroupNameFormat = "'v'VVV";
+    options.SubstituteApiVersionInUrl = true;
+});
+
 builder.Services.AddControllers();
 
 // Swagger is the source of truth for the API contract (01 §2), served at /swagger/v1/swagger.json.
@@ -31,6 +48,10 @@ builder.Services.AddSwaggerGen(options =>
         Version = "v1",
         Description = "Arabic-first storefront + admin API. All paths live under /api/v1 (T004b adds versioning)."
     });
+
+    // One Swagger document per API version, matched by the ApiExplorer group name.
+    options.DocInclusionPredicate((documentName, apiDescription) =>
+        string.Equals(apiDescription.GroupName, documentName, StringComparison.OrdinalIgnoreCase));
 
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
