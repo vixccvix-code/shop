@@ -11,6 +11,9 @@ public interface IProductRepository
 
     Task<Product?> FindBySkuAsync(string sku, CancellationToken cancellationToken);
 
+    /// <summary>08: GET /products/{slug} — the storefront reads by slug, not by id.</summary>
+    Task<Product?> FindBySlugAsync(string slug, CancellationToken cancellationToken);
+
     /// <summary>08's admin list: filters, sort and one page, plus the total for the pager.</summary>
     Task<(IReadOnlyList<Product> Items, int Total)> ListAsync(Catalog.Products.ProductListQuery query, CancellationToken cancellationToken);
 
