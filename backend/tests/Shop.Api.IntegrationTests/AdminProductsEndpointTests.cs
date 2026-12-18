@@ -10,14 +10,36 @@ using Shop.Infrastructure.Identity;
 namespace Shop.Api.IntegrationTests;
 
 /// <summary>T104: the admin product endpoints as 08 describes them, over HTTP with a real token.</summary>
-public sealed class AdminProductsEndpointTests : IClassFixture<ShopApiFactory>
+public sealed class AdminProductsEndpointTests : IClassFixture<ShopApiFactory>, IAsyncLifetime
 {
     private const string AdminEmail = "t104-admin@shop.local";
     private const string AdminPassword = "T104-Passw0rd!";
 
     private readonly ShopApiFactory _factory;
 
+    private readonly List<Guid> _created = [];
+
     public AdminProductsEndpointTests(ShopApiFactory factory) => _factory = factory;
+
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    /// <summary>Leaves the database as it found it: a test that seeds rows must remove them again.</summary>
+    public async Task DisposeAsync()
+    {
+        if (_created.Count == 0)
+        {
+            return;
+        }
+
+        var builder = new DbContextOptionsBuilder<Shop.Infrastructure.Persistence.ShopDbContext>()
+            .UseNpgsql(ShopApiFactory.ConnectionString, Shop.Infrastructure.Persistence.ShopDbContextFactory.ConfigureNpgsql)
+            .UseSnakeCaseNamingConvention();
+
+        await using var database = new Shop.Infrastructure.Persistence.ShopDbContext(builder.Options);
+        await database.Products.Where(product => _created.Contains(product.Id)).ExecuteDeleteAsync();
+        // The category this class seeds for its product bodies goes too.
+        await database.Categories.Where(category => category.Slug.StartsWith("t104-cat-")).ExecuteDeleteAsync();
+    }
 
     private Guid _categoryId;
 
@@ -118,6 +140,7 @@ public sealed class AdminProductsEndpointTests : IClassFixture<ShopApiFactory>
 
         var createdBody = await created.Content.ReadFromJsonAsync<JsonElement>();
         var id = createdBody.GetProperty("id").GetGuid();
+        _created.Add(id);
 
         var read = await client.GetAsync($"/api/v1/admin/products/{id}");
         Assert.Equal(HttpStatusCode.OK, read.StatusCode);
@@ -172,6 +195,7 @@ public sealed class AdminProductsEndpointTests : IClassFixture<ShopApiFactory>
         var categoryId = await EnsureCategoryAsync();
         var first = await client.PostAsJsonAsync("/api/v1/admin/products", ProductBody(69m, 35m, sku, categoryId));
         Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+        _created.Add((await first.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid());
 
         var second = await client.PostAsJsonAsync("/api/v1/admin/products", ProductBody(69m, 35m, sku, categoryId));
 

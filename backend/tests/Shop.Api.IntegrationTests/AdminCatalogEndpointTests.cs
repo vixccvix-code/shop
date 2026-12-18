@@ -1,15 +1,36 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
 
 namespace Shop.Api.IntegrationTests;
 
 /// <summary>T104: categories, brands, tags and inventory over HTTP, against the real database.</summary>
-public sealed class AdminCatalogEndpointTests : IClassFixture<ShopApiFactory>
+public sealed class AdminCatalogEndpointTests : IClassFixture<ShopApiFactory>, IAsyncLifetime
 {
     private readonly ShopApiFactory _factory;
 
     public AdminCatalogEndpointTests(ShopApiFactory factory) => _factory = factory;
+
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    /// <summary>
+    /// Everything these tests create carries a t104- marker, so the cleanup is one sweep rather than
+    /// bookkeeping per test. The admin must not fill up with test rows.
+    /// </summary>
+    public async Task DisposeAsync()
+    {
+        var builder = new Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<Shop.Infrastructure.Persistence.ShopDbContext>()
+            .UseNpgsql(ShopApiFactory.ConnectionString, Shop.Infrastructure.Persistence.ShopDbContextFactory.ConfigureNpgsql)
+            .UseSnakeCaseNamingConvention();
+
+        await using var database = new Shop.Infrastructure.Persistence.ShopDbContext(builder.Options);
+
+        await database.Database.ExecuteSqlRawAsync("DELETE FROM products WHERE sku LIKE 't104-%'");
+        await database.Database.ExecuteSqlRawAsync("DELETE FROM categories WHERE slug LIKE 't104-cat-%'");
+        await database.Database.ExecuteSqlRawAsync("DELETE FROM brands WHERE slug LIKE 't104-brand-%'");
+        await database.Database.ExecuteSqlRawAsync("DELETE FROM tags WHERE code LIKE 't104-%'");
+    }
 
     private static async Task<Guid> IdOf(HttpResponseMessage response)
     {
