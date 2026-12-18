@@ -35,6 +35,27 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T |
   }
 }
 
+export async function apiPost<T>(path: string, body: unknown): Promise<T | null> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+
+  if (!token) {
+    return null;
+  }
+
+  try {
+    const response = await fetch(`${apiBaseUrl}${path}`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+      cache: 'no-store'
+    });
+
+    return response.ok ? ((await response.json()) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
 export type Paged<T> = { items: T[]; page: number; pageSize: number; total: number; totalPages: number };
 
 export type ProductRow = {
