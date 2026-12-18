@@ -1,0 +1,33 @@
+# node / next
+node_modules/
+.next/
+out/
+.turbo/
+dist/
+coverage/
+*.tsbuildinfo
+
+# dotnet
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# env & secrets
+.env
+.env.*
+!.env.example
+appsettings.Development.local.json
+
+# local database / logs
+pgdata/
+*.log
+logs/
+
+# os / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
