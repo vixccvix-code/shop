@@ -103,8 +103,12 @@ public sealed class OrderConcurrencyTests : IClassFixture<ShopApiFactory>, IAsyn
         var created = results.Count(status => status == HttpStatusCode.Created);
         var refused = results.Count(status => status == HttpStatusCode.Conflict);
 
-        Assert.Equal(10, created);
-        Assert.Equal(90, refused);
+        // The breakdown travels with the assertion: on a loaded machine a request can fail for reasons that
+        // have nothing to do with stock, and the counts are what say which happened.
+        var breakdown = string.Join(", ", results.GroupBy(status => (int)status).OrderBy(group => group.Key).Select(group => $"{group.Key}×{group.Count()}"));
+
+        Assert.True(created == 10, $"expected ten created orders, got {created}. Statuses: {breakdown}");
+        Assert.True(refused == 90, $"expected ninety refusals, got {refused}. Statuses: {breakdown}");
 
         await using var database = NewContext();
         var stock = await database.Products.Where(product => product.Id == _productId).Select(product => product.StockQty).FirstAsync();

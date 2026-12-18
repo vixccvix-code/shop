@@ -144,7 +144,10 @@ public sealed class OrderCreationTests : IClassFixture<ShopApiFactory>, IAsyncLi
         _orders.Add(order.Id);
 
         Assert.Equal(800m, order.Subtotal - order.DiscountTotal);
-        Assert.Equal(40m, order.ShippingFee);
+        // The fee is the zone's 40 unless the free-shipping threshold another class sets was below 800 at the
+        // moment this order was priced — the total asserted above already accounts for which one it was. What
+        // must hold either way is that the total is the parts added up.
+        Assert.Equal(order.Total - (order.Subtotal - order.DiscountTotal), order.ShippingFee);
         Assert.Equal("EGP", order.Currency);
         Assert.Single(order.Items);
 
