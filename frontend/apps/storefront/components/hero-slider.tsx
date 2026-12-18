@@ -86,13 +86,15 @@ export function HeroSlider({ banners, autoplayMs }: { banners: HomeBanner[]; aut
                   takes the end side. Putting it on the start side would cover the words. */}
               {/* eslint-disable-next-line */}
               <img
+                fetchPriority="high"
+                decoding="async"
                 src={banner.imageDesktopUrl}
                 alt=""
                 className="absolute inset-y-0 end-0 hidden h-full w-1/2 object-cover md:block"
               />
               {banner.imageMobileUrl ? (
                 // eslint-disable-next-line
-                <img src={banner.imageMobileUrl} alt="" className="absolute inset-0 h-full w-full object-cover opacity-30 md:hidden" />
+                <img src={banner.imageMobileUrl} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover opacity-30 md:hidden" />
               ) : null}
             </a>
           ))}

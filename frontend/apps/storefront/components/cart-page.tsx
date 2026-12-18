@@ -70,7 +70,7 @@ export function CartPage() {
                 <li key={item.productId} className="flex items-center gap-3 rounded-lg border border-border bg-surface p-3">
                   {item.imageUrl ? (
                     // eslint-disable-next-line
-                    <img src={item.imageUrl} alt="" className="h-20 w-20 rounded-sm bg-white object-contain" />
+                    <img src={item.imageUrl} alt="" loading="lazy" decoding="async" className="h-20 w-20 rounded-sm bg-white object-contain" />
                   ) : (
                     <div className="h-20 w-20 rounded-sm bg-page" />
                   )}

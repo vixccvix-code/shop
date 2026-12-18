@@ -30,7 +30,7 @@ export function ProductGallery({ images, name }: { images: Image[]; name: string
               aria-pressed={index === active}
               className={`h-16 w-16 shrink-0 overflow-hidden rounded-md border bg-white ${index === active ? 'border-brand-600' : 'border-border'}`}
             >
-              <img src={image.thumbUrl ?? image.url} alt="" className="h-full w-full object-contain" />
+              <img src={image.thumbUrl ?? image.url} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain" />
             </button>
           ))}
         </div>

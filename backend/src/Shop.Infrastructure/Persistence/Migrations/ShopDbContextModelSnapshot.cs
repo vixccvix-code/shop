@@ -1317,6 +1317,9 @@ namespace Shop.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("ix_orders_order_number");
 
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_orders_user");
+
                     b.HasIndex("Status", "CreatedAt")
                         .HasDatabaseName("ix_orders_status");
 

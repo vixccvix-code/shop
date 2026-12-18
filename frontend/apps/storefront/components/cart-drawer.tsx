@@ -74,7 +74,7 @@ export function CartDrawer() {
                   <li key={item.productId} className="flex gap-2 rounded-md border border-border bg-page p-2">
                     {item.imageUrl ? (
                       // eslint-disable-next-line
-                      <img src={item.imageUrl} alt="" className="h-16 w-16 rounded-sm bg-white object-contain" />
+                      <img src={item.imageUrl} alt="" loading="lazy" decoding="async" className="h-16 w-16 rounded-sm bg-white object-contain" />
                     ) : (
                       <div className="h-16 w-16 rounded-sm bg-white" />
                     )}

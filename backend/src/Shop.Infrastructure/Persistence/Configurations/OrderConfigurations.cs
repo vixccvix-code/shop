@@ -32,6 +32,9 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
 
         builder.HasIndex(order => new { order.Status, order.CreatedAt }).HasDatabaseName("ix_orders_status");
         builder.HasIndex(order => order.CustomerPhone).HasDatabaseName("ix_orders_phone");
+        // 07 line 409 names this one and it was missing: the account page reads a customer's orders by user id,
+        // and without it that read is a sequential scan of every order the shop has ever taken.
+        builder.HasIndex(order => order.UserId).HasDatabaseName("ix_orders_user");
 
         builder.HasMany(order => order.Items).WithOne().HasForeignKey(item => item.OrderId).OnDelete(DeleteBehavior.Cascade);
         builder.HasMany(order => order.History).WithOne().HasForeignKey(entry => entry.OrderId).OnDelete(DeleteBehavior.Cascade);

@@ -36,7 +36,7 @@ export function PromoBannerRow({ banners }: { banners: HomeBanner[] }) {
             ) : null}
           </div>
           {/* eslint-disable-next-line */}
-          <img src={banner.imageDesktopUrl} alt="" className="absolute inset-y-0 end-0 h-full w-1/2 object-cover opacity-70" />
+          <img src={banner.imageDesktopUrl} alt="" loading="lazy" decoding="async" className="absolute inset-y-0 end-0 h-full w-1/2 object-cover opacity-70" />
         </a>
       ))}
     </section>
@@ -59,7 +59,7 @@ export function CampaignBanner({ banner }: { banner: HomeBanner }) {
         ) : null}
       </div>
       {/* eslint-disable-next-line */}
-      <img src={banner.imageDesktopUrl} alt="" className="absolute inset-y-0 end-0 h-full w-2/3 object-cover opacity-60" />
+      <img src={banner.imageDesktopUrl} alt="" loading="lazy" decoding="async" className="absolute inset-y-0 end-0 h-full w-2/3 object-cover opacity-60" />
     </a>
   );
 }
