@@ -13,6 +13,9 @@ public interface IAccountRepository
     /// </summary>
     Task UpdateContactAsync(Guid userId, string? email, string? phone, CancellationToken cancellationToken);
 
+    /// <summary>True when another account already holds this phone number.</summary>
+    Task<bool> PhoneBelongsToAnotherAsync(Guid userId, string phone, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<CustomerAddress>> AddressesAsync(Guid userId, CancellationToken cancellationToken);
 
     Task<CustomerAddress?> FindAddressAsync(Guid userId, Guid id, CancellationToken cancellationToken);

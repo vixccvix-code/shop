@@ -7,7 +7,18 @@ public sealed record AccountUser(Guid Id, string UserName, string? Email, string
 
 public sealed record ProfileView(Guid Id, string UserName, string? Email, string? Phone, bool EmailConfirmed, DateTimeOffset CreatedAt);
 
-public sealed record UpdateProfileCommand(string? Email, string? Phone) : IRequest<ProfileView?>;
+public sealed record UpdateProfileCommand(string? Email, string? Phone) : IRequest<ProfileUpdateResult>;
+
+/// <summary>
+/// The profile save can refuse for a reason the caller has to tell the customer about, so the handler answers
+/// with a reason rather than a bare null.
+/// </summary>
+public sealed record ProfileUpdateResult(ProfileView? Profile, string? ErrorCode)
+{
+    public static ProfileUpdateResult Ok(ProfileView profile) => new(profile, null);
+
+    public static ProfileUpdateResult Failed(string code) => new(null, code);
+}
 
 public sealed record AddressView(Guid Id, string? Label, string FullName, string Phone, string City, string? Area, string AddressLine, bool IsDefault);
 

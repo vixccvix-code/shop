@@ -25,9 +25,19 @@ public sealed class AccountController(ISender sender) : ControllerBase
     [HttpPut]
     public async Task<ActionResult<ProfileView>> UpdateProfile([FromBody] UpdateProfileBody body, CancellationToken cancellationToken)
     {
-        var profile = await sender.Send(new UpdateProfileCommand(body.Email, body.Phone), cancellationToken);
+        var result = await sender.Send(new UpdateProfileCommand(body.Email, body.Phone), cancellationToken);
 
-        return profile is null ? NotFound() : Ok(profile);
+        if (result.Profile is not null)
+        {
+            return Ok(result.Profile);
+        }
+
+        return result.ErrorCode == "profile.phone_taken"
+            ? Problem(
+                statusCode: StatusCodes.Status409Conflict,
+                title: "That phone number is already on another account.",
+                extensions: new Dictionary<string, object?> { ["code"] = result.ErrorCode })
+            : NotFound();
     }
 
     [HttpGet("addresses")]

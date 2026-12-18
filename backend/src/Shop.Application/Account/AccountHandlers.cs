@@ -25,28 +25,35 @@ public sealed class ProfileQueryHandler(IAccountRepository accounts, ICurrentUse
 public sealed record ProfileQuery : IRequest<ProfileView?>;
 
 public sealed class UpdateProfileCommandHandler(IAccountRepository accounts, ICurrentUser currentUser)
-    : IRequestHandler<UpdateProfileCommand, ProfileView?>
+    : IRequestHandler<UpdateProfileCommand, ProfileUpdateResult>
 {
-    public async Task<ProfileView?> Handle(UpdateProfileCommand request, CancellationToken cancellationToken)
+    public async Task<ProfileUpdateResult> Handle(UpdateProfileCommand request, CancellationToken cancellationToken)
     {
         if (currentUser.UserId is not { } userId)
         {
-            return null;
+            return ProfileUpdateResult.Failed("profile.unauthenticated");
         }
 
         var user = await accounts.FindUserAsync(userId, cancellationToken);
 
         if (user is null)
         {
-            return null;
+            return ProfileUpdateResult.Failed("profile.not_found");
         }
 
         var email = request.Email?.Trim() ?? user.Email;
         var phone = request.Phone?.Trim() ?? user.Phone;
 
+        // One phone, one customer: an order is found by a number, so two accounts sharing one would make that
+        // lookup answer with somebody else's order.
+        if (!string.IsNullOrWhiteSpace(phone) && phone != user.Phone && await accounts.PhoneBelongsToAnotherAsync(userId, phone, cancellationToken))
+        {
+            return ProfileUpdateResult.Failed("profile.phone_taken");
+        }
+
         await accounts.UpdateContactAsync(userId, email, phone, cancellationToken);
 
-        return new ProfileView(user.Id, user.UserName, email, phone, user.EmailConfirmed, user.CreatedAt);
+        return ProfileUpdateResult.Ok(new ProfileView(user.Id, user.UserName, email, phone, user.EmailConfirmed, user.CreatedAt));
     }
 }
 

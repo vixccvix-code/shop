@@ -17,6 +17,11 @@ public sealed class AccountRepository(ShopDbContext database) : IAccountReposito
             : new AccountUser(user.Id, user.UserName ?? string.Empty, user.Email, user.PhoneNumber, user.EmailConfirmed, user.CreatedAt);
     }
 
+    public async Task<bool> PhoneBelongsToAnotherAsync(Guid userId, string phone, CancellationToken cancellationToken) =>
+        await database.Users.AnyAsync(
+            user => user.Id != userId && user.PhoneNumber == phone,
+            cancellationToken);
+
     public Task UpdateContactAsync(Guid userId, string? email, string? phone, CancellationToken cancellationToken) =>
         database.Users
             .Where(user => user.Id == userId)

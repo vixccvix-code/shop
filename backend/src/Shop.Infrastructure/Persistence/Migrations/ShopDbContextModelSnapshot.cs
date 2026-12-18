@@ -1885,6 +1885,11 @@ namespace Shop.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("UserNameIndex");
 
+                    b.HasIndex("PhoneNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ux_users_phone")
+                        .HasFilter("phone_number IS NOT NULL");
+
                     b.ToTable("users", (string)null);
                 });
 
