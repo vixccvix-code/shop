@@ -58,7 +58,13 @@ export type CategoryNode = {
   id: string;
   parentId: string | null;
   nameAr: string;
+  nameEn: string | null;
   slug: string;
+  imageUrl: string | null;
+  icon: string | null;
+  sortOrder: number;
+  showInMenu: boolean;
+  isActive: boolean;
   children: CategoryNode[];
 };
 
