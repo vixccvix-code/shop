@@ -112,7 +112,10 @@ public sealed class OrderConcurrencyTests : IClassFixture<ShopApiFactory>, IAsyn
 
         await using var database = NewContext();
         var stock = await database.Products.Where(product => product.Id == _productId).Select(product => product.StockQty).FirstAsync();
-        var orders = await database.Orders.CountAsync(order => order.CustomerPhone == "01100000099");
+        // Counted through this run's own product rather than by the phone number: a run killed before its
+        // cleanup leaves rows with that number behind, and then this test measures the leftovers instead of
+        // the race. The product is fresh every run, so its order items are this run's orders.
+        var orders = await database.OrderItems.CountAsync(item => item.ProductId == _productId);
 
         // Ten orders, ten units gone, and no stock below zero.
         Assert.Equal(0, stock);
