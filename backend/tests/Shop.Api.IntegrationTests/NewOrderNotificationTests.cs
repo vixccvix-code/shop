@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -102,7 +103,7 @@ public sealed class NewOrderNotificationTests : IClassFixture<ShopApiFactory>, I
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
         await using var database = NewContext();
-        _orderId = await database.Orders.OrderByDescending(order => order.CreatedAt).Select(order => order.Id).FirstAsync();
+        _orderId = await FindPlacedOrderAsync(response, database);
 
         Assert.Single(_notifier.Notices);
         var notice = _notifier.Notices[0];
@@ -123,8 +124,21 @@ public sealed class NewOrderNotificationTests : IClassFixture<ShopApiFactory>, I
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
 
         await using var database = NewContext();
-        _orderId = await database.Orders.OrderByDescending(order => order.CreatedAt).Select(order => order.Id).FirstAsync();
+        _orderId = await FindPlacedOrderAsync(response, database);
         Assert.Equal(200m, await database.Orders.Where(order => order.Id == _orderId).Select(order => order.Total).FirstAsync());
+    }
+
+    /// <summary>
+    /// The order this test just placed, found by the number the response carried. "The newest order in the
+    /// table" is another class's order whenever they run together, and then this class moves or reads somebody
+    /// else's row — which is how a status change came back as a conflict.
+    /// </summary>
+    private static async Task<Guid> FindPlacedOrderAsync(HttpResponseMessage response, Shop.Infrastructure.Persistence.ShopDbContext database)
+    {
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var orderNumber = body.GetProperty("orderNumber").GetString();
+
+        return await database.Orders.Where(order => order.OrderNumber == orderNumber).Select(order => order.Id).FirstAsync();
     }
 
     private sealed class RecordingNotifier : INewOrderNotifier
