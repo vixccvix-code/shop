@@ -7,6 +7,7 @@ using Shop.Domain.Catalog;
 using Shop.Domain.Inventory;
 using Shop.Infrastructure.Identity;
 using Shop.Infrastructure.Persistence;
+using Shop.Infrastructure.Caching;
 using Shop.Infrastructure.Spreadsheets;
 using Shop.Infrastructure.Storage;
 
@@ -30,6 +31,11 @@ public static class DependencyInjection
         services.AddScoped<ICatalogStructureRepository, CatalogStructureRepository>();
         services.AddScoped<IInventoryRepository, InventoryRepository>();
         services.AddScoped<IAuditLogWriter, AuditLogWriter>();
+
+        // T115: the store identity, its cache and the storefront revalidation.
+        services.AddScoped<IStoreIdentityStore, StoreIdentityStore>();
+        services.AddSingleton<ISettingsCache, MemorySettingsCache>();
+
 
         // T103: uploads. The local implementation stands in for MinIO/S3 behind IFileStorage (06 §3).
         services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.SectionName));
