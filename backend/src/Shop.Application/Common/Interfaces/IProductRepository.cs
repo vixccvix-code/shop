@@ -13,5 +13,8 @@ public interface IProductRepository
 
     Task<bool> SlugExistsAsync(string slug, Guid? exceptProductId, CancellationToken cancellationToken);
 
+    /// <summary>BR-6 puts the brand's name into search_text, so the handlers need it.</summary>
+    Task<string?> BrandNameAsync(Guid brandId, CancellationToken cancellationToken);
+
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

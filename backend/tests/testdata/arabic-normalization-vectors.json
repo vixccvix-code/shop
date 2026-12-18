@@ -1,0 +1,13 @@
+[
+  { "input": "تَشِيرْت قُطْن", "expected": "تشيرت قطن", "why": "tashkeel is dropped" },
+  { "input": "كتـــاب", "expected": "كتاب", "why": "tatweel is dropped" },
+  { "input": "أحمد إبراهيم آل", "expected": "احمد ابراهيم ال", "why": "أ إ آ ٱ all become ا" },
+  { "input": "مدرسة", "expected": "مدرسه", "why": "ة becomes ه" },
+  { "input": "مصطفى", "expected": "مصطفي", "why": "ى becomes ي" },
+  { "input": "سعر ١٢٣ جنيه", "expected": "سعر 123 جنيه", "why": "Arabic-Indic digits become Latin" },
+  { "input": "سعر ۱۲۳", "expected": "سعر 123", "why": "extended Arabic-Indic digits become Latin" },
+  { "input": "T-Shirt BIG", "expected": "t-shirt big", "why": "lowercased" },
+  { "input": "قطن 100% Cotton", "expected": "قطن 100% cotton", "why": "mixed script" },
+  { "input": "", "expected": "", "why": "empty stays empty" },
+  { "input": "  مسافات  ", "expected": "  مسافات  ", "why": "spaces are not trimmed; BR-6 does not ask for it" }
+]

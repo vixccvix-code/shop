@@ -20,7 +20,11 @@ public sealed class CreateProductCommandHandler(IProductRepository products)
             return CreateProductResult.Rejected("product.slug_taken", nameof(input.Slug));
         }
 
-        var product = input.ToEntity(Guid.NewGuid());
+        var brandName = input.BrandId is null
+            ? null
+            : await products.BrandNameAsync(input.BrandId.Value, cancellationToken);
+
+        var product = input.ToEntity(Guid.NewGuid(), brandName);
 
         await products.AddAsync(product, cancellationToken);
         await products.SaveChangesAsync(cancellationToken);

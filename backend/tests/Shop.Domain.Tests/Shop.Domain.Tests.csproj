@@ -19,6 +19,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="..\testdata\arabic-normalization-vectors.json" Link="testdata\arabic-normalization-vectors.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Shop.Domain\Shop.Domain.csproj" />
   </ItemGroup>
 

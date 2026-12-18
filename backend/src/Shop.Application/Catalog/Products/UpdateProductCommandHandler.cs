@@ -27,7 +27,11 @@ public sealed class UpdateProductCommandHandler(IProductRepository products)
             return UpdateProductResult.Rejected("product.slug_taken", nameof(input.Slug));
         }
 
-        input.ApplyTo(product);
+        var brandName = input.BrandId is null
+            ? null
+            : await products.BrandNameAsync(input.BrandId.Value, cancellationToken);
+
+        input.ApplyTo(product, brandName);
 
         await products.SaveChangesAsync(cancellationToken);
 

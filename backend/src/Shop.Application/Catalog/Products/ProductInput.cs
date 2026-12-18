@@ -35,7 +35,7 @@ public sealed record ProductInput(
     string? SeoDescription)
 {
     /// <summary>Builds the entity and sets the server-computed sale price (T102).</summary>
-    public Product ToEntity(Guid id)
+    public Product ToEntity(Guid id, string? brandName = null)
     {
         var now = DateTimeOffset.UtcNow;
 
@@ -85,16 +85,16 @@ public sealed record ProductInput(
         };
 
         product.SalePrice = ProductPricing.ComputeSalePrice(product.Price, product.DiscountType, product.DiscountValue);
+        product.SearchText = ProductSearchText.Build(product.NameAr, product.NameEn, brandName, product.Sku);
 
         return product;
     }
 
     /// <summary>
-    /// Applies the input to a product that already exists. Identity, stock, sales count and the
-    /// search text are left alone: the first two are their own commands, and the search text
-    /// belongs to BR-6's normalizer, which is not built yet.
+    /// Applies the input to a product that already exists. Identity, stock and sales count are left
+    /// alone: stock has its own inventory command and sales_count belongs to BR-4.
     /// </summary>
-    public void ApplyTo(Product product)
+    public void ApplyTo(Product product, string? brandName = null)
     {
         product.Sku = Sku.Trim();
         product.Barcode = string.IsNullOrWhiteSpace(Barcode) ? null : Barcode.Trim();
@@ -144,5 +144,6 @@ public sealed record ProductInput(
         }
 
         product.SalePrice = ProductPricing.ComputeSalePrice(product.Price, product.DiscountType, product.DiscountValue);
+        product.SearchText = ProductSearchText.Build(product.NameAr, product.NameEn, brandName, product.Sku);
     }
 }

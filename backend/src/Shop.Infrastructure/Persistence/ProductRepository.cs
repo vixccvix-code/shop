@@ -28,5 +28,8 @@ internal sealed class ProductRepository(ShopDbContext database) : IProductReposi
             product => product.Slug == slug && (exceptProductId == null || product.Id != exceptProductId),
             cancellationToken);
 
+    public Task<string?> BrandNameAsync(Guid brandId, CancellationToken cancellationToken) =>
+        database.Brands.Where(brand => brand.Id == brandId).Select(brand => brand.NameAr).FirstOrDefaultAsync(cancellationToken);
+
     public Task SaveChangesAsync(CancellationToken cancellationToken) => database.SaveChangesAsync(cancellationToken);
 }

@@ -79,6 +79,8 @@ public sealed class UpdateProductCommandHandlerTests
         Assert.Equal(ProductStatus.Published, product.Status);
         // Stock has its own command (inventory.write), so an update must not touch it.
         Assert.Equal(5, product.StockQty);
+        // BR-6: search text is rewritten on save, from the name, the brand and the sku.
+        Assert.Equal("تي شيرت t-shirt sku-new", product.SearchText);
     }
 
     private sealed class FakeProductRepository : IProductRepository
@@ -102,6 +104,9 @@ public sealed class UpdateProductCommandHandlerTests
 
         public Task<bool> SlugExistsAsync(string slug, Guid? exceptProductId, CancellationToken cancellationToken) =>
             Task.FromResult(false);
+
+        public Task<string?> BrandNameAsync(Guid brandId, CancellationToken cancellationToken) =>
+            Task.FromResult<string?>("زارا");
 
         public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     }
