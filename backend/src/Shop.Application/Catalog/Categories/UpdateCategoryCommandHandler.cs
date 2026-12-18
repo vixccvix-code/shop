@@ -3,7 +3,7 @@ using Shop.Application.Common.Interfaces;
 
 namespace Shop.Application.Catalog.Categories;
 
-public sealed class UpdateCategoryCommandHandler(ICatalogStructureRepository catalog)
+public sealed class UpdateCategoryCommandHandler(ICatalogStructureRepository catalog, IStorefrontRevalidator revalidator)
     : IRequestHandler<UpdateCategoryCommand, CategoryCommandResult>
 {
     public async Task<CategoryCommandResult> Handle(UpdateCategoryCommand request, CancellationToken cancellationToken)
@@ -40,6 +40,10 @@ public sealed class UpdateCategoryCommandHandler(ICatalogStructureRepository cat
         category.UpdatedAt = DateTimeOffset.UtcNow;
 
         await catalog.SaveChangesAsync(cancellationToken);
+
+        // The category tree feeds the header nav and the footer; without this the shop keeps the old nav
+        // until its 60-second window expires, which reads as the change not having saved.
+        await revalidator.RevalidateAsync(["catalog"], cancellationToken);
 
         return CategoryCommandResult.Done(category.Id);
     }

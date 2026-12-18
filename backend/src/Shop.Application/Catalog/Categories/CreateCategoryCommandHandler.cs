@@ -4,7 +4,7 @@ using Shop.Domain.Catalog;
 
 namespace Shop.Application.Catalog.Categories;
 
-public sealed class CreateCategoryCommandHandler(ICatalogStructureRepository catalog)
+public sealed class CreateCategoryCommandHandler(ICatalogStructureRepository catalog, IStorefrontRevalidator revalidator)
     : IRequestHandler<CreateCategoryCommand, CategoryCommandResult>
 {
     public async Task<CategoryCommandResult> Handle(CreateCategoryCommand request, CancellationToken cancellationToken)
@@ -37,6 +37,10 @@ public sealed class CreateCategoryCommandHandler(ICatalogStructureRepository cat
 
         await catalog.AddCategoryAsync(category, cancellationToken);
         await catalog.SaveChangesAsync(cancellationToken);
+
+        // The category tree feeds the header nav and the footer; without this the shop keeps the old nav
+        // until its 60-second window expires, which reads as the change not having saved.
+        await revalidator.RevalidateAsync(["catalog"], cancellationToken);
 
         return CategoryCommandResult.Done(category.Id);
     }

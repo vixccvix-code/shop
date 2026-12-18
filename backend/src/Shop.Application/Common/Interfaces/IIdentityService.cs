@@ -10,6 +10,9 @@ public interface IIdentityService
 {
     Task<AuthenticatedUser?> ValidateCredentialsAsync(string email, string password, CancellationToken cancellationToken);
 
+    /// <summary>Creates a customer account, or null when the email is already taken.</summary>
+    Task<AuthenticatedUser?> RegisterAsync(string name, string email, string password, CancellationToken cancellationToken);
+
     Task<AuthTokens> IssueTokensAsync(AuthenticatedUser user, CancellationToken cancellationToken);
 
     Task<AuthenticatedUser?> ValidateRefreshTokenAsync(string refreshToken, CancellationToken cancellationToken);

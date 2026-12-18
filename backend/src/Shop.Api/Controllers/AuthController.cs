@@ -7,6 +7,7 @@ using Shop.Application.Auth;
 using Shop.Application.Auth.Login;
 using Shop.Application.Auth.Logout;
 using Shop.Application.Auth.Refresh;
+using Shop.Application.Auth.Register;
 using Shop.Infrastructure.Identity;
 
 namespace Shop.Api.Controllers;
@@ -45,6 +46,28 @@ public sealed class AuthController(ISender sender, IOptions<JwtOptions> jwtOptio
                 statusCode: StatusCodes.Status401Unauthorized,
                 title: "Invalid email or password.",
                 extensions: new Dictionary<string, object?> { ["code"] = "auth.invalid_credentials" });
+        }
+
+        SetRefreshCookie(result);
+        return Ok(Body(result));
+    }
+
+    public sealed record RegisterRequest(string Name, string Email, string Password);
+
+    /// <summary>08's POST /auth/register: a customer account, signed in on the way out.</summary>
+    [HttpPost("register")]
+    [AllowAnonymous]
+    [ProducesResponseType<AuthSession>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Register([FromBody] RegisterRequest request, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new RegisterCommand(request.Name, request.Email, request.Password), cancellationToken);
+
+        if (result is null)
+        {
+            return Problem(
+                statusCode: StatusCodes.Status409Conflict,
+                title: "The account could not be created.",
+                extensions: new Dictionary<string, object?> { ["code"] = "auth.register_failed" });
         }
 
         SetRefreshCookie(result);

@@ -39,6 +39,7 @@ export function AccountScreen({
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState(emptyAddress);
   const [editing, setEditing] = useState<string | null>(null);
+  const [registering, setRegistering] = useState(false);
 
   const signIn = async () => {
     setBusy(true);
@@ -47,13 +48,13 @@ export function AccountScreen({
     const response = await fetch('/api/session', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ email, password })
+      body: JSON.stringify({ mode: registering ? 'register' : 'login', email, password })
     }).catch(() => null);
 
     setBusy(false);
 
     if (!response?.ok) {
-      setError('بيانات الدخول غير صحيحة.');
+      setError(registering ? 'تعذر إنشاء الحساب. جرّب بريدًا آخر أو كلمة مرور أطول.' : 'بيانات الدخول غير صحيحة.');
       return;
     }
 
@@ -95,7 +96,7 @@ export function AccountScreen({
   if (!signedIn) {
     return (
       <main className="mx-auto flex max-w-md flex-col gap-4 px-4 py-10">
-        <h1 className="text-xl font-bold text-content-primary">تسجيل الدخول</h1>
+        <h1 className="text-xl font-bold text-content-primary">{registering ? 'إنشاء حساب' : 'تسجيل الدخول'}</h1>
         <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4">
           <label className="flex flex-col gap-1 text-xs text-content-secondary">
             البريد الإلكتروني
@@ -107,9 +108,18 @@ export function AccountScreen({
           </label>
           {error ? <p className="text-sm text-danger-600">{error}</p> : null}
           <button type="button" onClick={signIn} disabled={busy || !email || !password} className="rounded-md bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white disabled:bg-neutral-300">
-            {busy ? 'جارٍ الدخول…' : 'دخول'}
+            {busy ? 'جارٍ…' : registering ? 'إنشاء الحساب' : 'دخول'}
           </button>
-          <p className="text-center text-xs text-content-muted">لسه ماعندكش حساب؟ الحساب بيتعمل عند أول طلب.</p>
+          <button
+            type="button"
+            onClick={() => {
+              setRegistering(!registering);
+              setError(null);
+            }}
+            className="text-center text-xs text-brand-600 hover:underline"
+          >
+            {registering ? 'عندي حساب بالفعل — تسجيل الدخول' : 'لسه ماعندكش حساب؟ اعمل حساب جديد'}
+          </button>
         </div>
       </main>
     );

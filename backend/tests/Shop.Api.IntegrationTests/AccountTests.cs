@@ -65,6 +65,34 @@ public sealed class AccountTests : IClassFixture<ShopApiFactory>, IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_customer_can_register_and_the_account_is_their_own()
+    {
+        var email = $"customer-{Guid.NewGuid():N}@shop.local";
+        var client = _factory.CreateClient();
+
+        var registered = await client.PostAsJsonAsync("/api/v1/auth/register", new { name = "عميل", email, password = "Customer-Passw0rd!" });
+        Assert.Equal(HttpStatusCode.OK, registered.StatusCode);
+
+        var session = await registered.Content.ReadFromJsonAsync<JsonElement>();
+        var token = session.GetProperty("accessToken").GetString();
+        Assert.False(string.IsNullOrWhiteSpace(token));
+
+        // The token the registration returned works on the account routes straight away.
+        var authed = _factory.CreateClient();
+        authed.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+
+        var profile = await (await authed.GetAsync("/api/v1/me")).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(email, profile.GetProperty("email").GetString());
+
+        // The same email cannot be registered twice.
+        var again = await _factory.CreateClient().PostAsJsonAsync("/api/v1/auth/register", new { name = "عميل", email, password = "Customer-Passw0rd!" });
+        Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
+
+        await using var database = NewContext();
+        await database.Users.Where(user => user.Email == email).ExecuteDeleteAsync();
+    }
+
+    [Fact]
     public async Task The_account_routes_need_a_session()
     {
         Assert.Equal(HttpStatusCode.Unauthorized, (await _factory.CreateClient().GetAsync("/api/v1/me")).StatusCode);

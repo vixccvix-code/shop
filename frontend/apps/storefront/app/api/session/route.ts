@@ -7,16 +7,18 @@ import { SESSION_COOKIE } from '@/lib/account';
  * ever holds it, and the account pages read it on the server.
  */
 export async function POST(request: Request) {
-  const body = (await request.json().catch(() => null)) as { email?: string; password?: string } | null;
+  const body = (await request.json().catch(() => null)) as { mode?: string; name?: string; email?: string; password?: string } | null;
 
   if (!body?.email || !body.password) {
     return NextResponse.json({ code: 'auth.invalid' }, { status: 400 });
   }
 
-  const upstream = await fetch(`${apiBaseUrl}/api/v1/auth/login`, {
+  // One route for both: registering signs the customer in exactly as logging in does.
+  const registering = body.mode === 'register';
+  const upstream = await fetch(`${apiBaseUrl}/api/v1/auth/${registering ? 'register' : 'login'}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ email: body.email, password: body.password }),
+    body: JSON.stringify(registering ? { name: body.name ?? body.email, email: body.email, password: body.password } : { email: body.email, password: body.password }),
     cache: 'no-store'
   }).catch(() => null);
 

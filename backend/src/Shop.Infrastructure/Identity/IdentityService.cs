@@ -30,6 +30,27 @@ public sealed class IdentityService(
         return await DescribeAsync(user, cancellationToken);
     }
 
+    public async Task<AuthenticatedUser?> RegisterAsync(string name, string email, string password, CancellationToken cancellationToken)
+    {
+        if (await userManager.FindByEmailAsync(email) is not null)
+        {
+            return null;
+        }
+
+        var user = new AppUser
+        {
+            Id = Guid.NewGuid(),
+            UserName = email,
+            Email = email,
+            CreatedAt = DateTimeOffset.UtcNow,
+            UpdatedAt = DateTimeOffset.UtcNow
+        };
+
+        var created = await userManager.CreateAsync(user, password);
+
+        return created.Succeeded ? await DescribeAsync(user, cancellationToken) : null;
+    }
+
     public async Task<AuthTokens> IssueTokensAsync(AuthenticatedUser user, CancellationToken cancellationToken)
     {
         var accessExpiresAt = DateTimeOffset.UtcNow.AddMinutes(_jwt.AccessTokenMinutes);
