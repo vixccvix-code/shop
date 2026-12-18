@@ -26,7 +26,9 @@ public sealed class ShopApiFactory : WebApplicationFactory<Program>
                 ["Jwt:Issuer"] = "shop-api-tests",
                 ["Jwt:Audience"] = "shop-clients-tests",
                 ["Jwt:SigningKey"] = "integration-tests-signing-key-not-for-any-real-use",
-                ["ConnectionStrings:Default"] = ConnectionString
+                ["ConnectionStrings:Default"] = ConnectionString,
+                // The failing statement is worth more than a hypothesis when a test goes red.
+                ["Logging:LogLevel:Microsoft.EntityFrameworkCore.Database.Command"] = "Information"
             });
         });
 
