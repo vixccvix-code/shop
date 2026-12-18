@@ -207,7 +207,7 @@ public sealed class ProductImageUploadTests : IAsyncLifetime
         Assert.Equal(0, images[0].SortOrder);
         Assert.True(images[0].IsMain);
         // Exactly one main image survives the move.
-        Assert.Single(images.Where(row => row.IsMain));
+        Assert.Single(images, row => row.IsMain);
     }
 
     [Fact]
