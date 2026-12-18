@@ -110,12 +110,26 @@ public sealed class DashboardTests : IClassFixture<ShopApiFactory>, IAsyncLifeti
     public async Task The_status_distribution_adds_up_to_the_orders_that_exist()
     {
         var client = await AdminApiClient.CreateAsync(_factory);
+
+        // Read the total on both sides of the dashboard call. Other test classes place orders while this runs,
+        // so the honest assertion is that the slices add up to a number that existed at some point between the
+        // two reads — a slice missing entirely still falls below the first total and is caught.
+        int Total()
+        {
+            using var database = NewContext();
+
+            return database.Orders.Count();
+        }
+
+        var before = Total();
         var slices = await (await client.GetAsync("/api/v1/admin/dashboard/order-status")).Content.ReadFromJsonAsync<JsonElement>();
+        var after = Total();
 
-        await using var database = NewContext();
-        var total = await database.Orders.CountAsync();
+        var sum = slices.EnumerateArray().Sum(slice => slice.GetProperty("count").GetInt32());
+        var statuses = slices.EnumerateArray().Select(slice => slice.GetProperty("status").GetString()).ToList();
 
-        Assert.Equal(total, slices.EnumerateArray().Sum(slice => slice.GetProperty("count").GetInt32()));
+        Assert.InRange(sum, before, after);
+        Assert.Equal(statuses.Count, statuses.Distinct().Count());
     }
 
     [Fact]
