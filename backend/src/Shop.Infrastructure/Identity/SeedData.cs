@@ -30,7 +30,9 @@ public static class SeedData
         "homepage.write",
         "orders.read",
         "orders.manage",
-        "settings.write"
+        "settings.write",
+        // 02 §1: the Admin row is the only one that names users, so this is the only role that gets it.
+        "users.write"
     ];
 
     /// <summary>02 §1: Staff manage orders and products within their permissions.</summary>
