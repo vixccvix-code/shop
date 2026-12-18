@@ -29,6 +29,7 @@ public static class DependencyInjection
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<ICatalogStructureRepository, CatalogStructureRepository>();
         services.AddScoped<IInventoryRepository, InventoryRepository>();
+        services.AddScoped<IAuditLogWriter, AuditLogWriter>();
 
         // T103: uploads. The local implementation stands in for MinIO/S3 behind IFileStorage (06 §3).
         services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.SectionName));

@@ -144,6 +144,7 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseSerilogRequestLogging();
+app.UseMiddleware<Shop.Api.Middleware.AuditLogMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {
