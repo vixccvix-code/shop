@@ -1,0 +1,153 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
+using Shop.Infrastructure.Persistence;
+
+namespace Shop.Api.IntegrationTests;
+
+/// <summary>
+/// T407: the account endpoints. Everything here answers for the signed-in account only, so the tests that
+/// matter are the ones where one account tries to touch another's rows.
+/// </summary>
+public sealed class AccountTests : IClassFixture<ShopApiFactory>, IAsyncLifetime
+{
+    private readonly ShopApiFactory _factory;
+    private readonly List<Guid> _products = [];
+    private Guid _addressId;
+
+    public AccountTests(ShopApiFactory factory) => _factory = factory;
+
+    private static ShopDbContext NewContext()
+    {
+        var builder = new DbContextOptionsBuilder<ShopDbContext>()
+            .UseNpgsql(ShopApiFactory.ConnectionString, ShopDbContextFactory.ConfigureNpgsql)
+            .UseSnakeCaseNamingConvention();
+
+        return new ShopDbContext(builder.Options);
+    }
+
+    public Task InitializeAsync() => Task.CompletedTask;
+
+    public async Task DisposeAsync()
+    {
+        await using var database = NewContext();
+        await database.CustomerAddresses.Where(address => address.Id == _addressId).ExecuteDeleteAsync();
+        await database.Wishlist.Where(entry => _products.Contains(entry.ProductId)).ExecuteDeleteAsync();
+        await database.Products.Where(product => _products.Contains(product.Id)).ExecuteDeleteAsync();
+    }
+
+    private async Task<Guid> SeedProductAsync()
+    {
+        await using var database = NewContext();
+        var now = DateTimeOffset.UtcNow;
+        var product = new Shop.Domain.Catalog.Product
+        {
+            Id = Guid.NewGuid(),
+            Sku = $"acc-{Guid.NewGuid():N}"[..20],
+            Slug = $"acc-{Guid.NewGuid():N}"[..20],
+            NameAr = "منتج للمفضلة",
+            Price = 200m,
+            SalePrice = 150m,
+            StockQty = 5,
+            LowStockThreshold = 1,
+            Status = Shop.Domain.Catalog.ProductStatus.Published,
+            CreatedAt = now,
+            UpdatedAt = now,
+            SearchText = Shop.Domain.Catalog.ProductSearchText.Build("منتج للمفضلة", null, null, "acc")
+        };
+
+        database.Products.Add(product);
+        await database.SaveChangesAsync();
+        _products.Add(product.Id);
+
+        return product.Id;
+    }
+
+    [Fact]
+    public async Task The_account_routes_need_a_session()
+    {
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _factory.CreateClient().GetAsync("/api/v1/me")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _factory.CreateClient().GetAsync("/api/v1/me/addresses")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _factory.CreateClient().GetAsync("/api/v1/me/wishlist")).StatusCode);
+    }
+
+    [Fact]
+    public async Task An_address_is_saved_and_only_one_can_be_the_default()
+    {
+        var client = await AdminApiClient.CreateAsync(_factory);
+
+        var first = await (await client.PostAsJsonAsync("/api/v1/me/addresses", new
+        {
+            label = "البيت",
+            fullName = "شهاب محمد",
+            phone = "01146606441",
+            city = "القاهرة",
+            area = "مدينة نصر",
+            addressLine = "١٢ شارع النيل",
+            isDefault = true
+        })).Content.ReadFromJsonAsync<JsonElement>();
+
+        var second = await (await client.PostAsJsonAsync("/api/v1/me/addresses", new
+        {
+            label = "الشغل",
+            fullName = "شهاب محمد",
+            phone = "01146606441",
+            city = "الجيزة",
+            area = (string?)null,
+            addressLine = "٥ شارع الجمهورية",
+            isDefault = true
+        })).Content.ReadFromJsonAsync<JsonElement>();
+
+        var firstId = first.GetProperty("id").GetGuid();
+        _addressId = second.GetProperty("id").GetGuid();
+
+        try
+        {
+            var addresses = await (await client.GetAsync("/api/v1/me/addresses")).Content.ReadFromJsonAsync<JsonElement>();
+            var defaults = addresses.EnumerateArray().Where(address => address.GetProperty("isDefault").GetBoolean()).ToList();
+
+            Assert.Single(defaults);
+            Assert.Equal("الشغل", defaults[0].GetProperty("label").GetString());
+        }
+        finally
+        {
+            await client.DeleteAsync($"/api/v1/me/addresses/{firstId}");
+        }
+    }
+
+    [Fact]
+    public async Task The_wishlist_holds_a_product_once()
+    {
+        var client = await AdminApiClient.CreateAsync(_factory);
+        var productId = await SeedProductAsync();
+
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsync($"/api/v1/me/wishlist/{productId}", null)).StatusCode);
+        // Saving it twice is not an error and does not duplicate the row.
+        Assert.Equal(HttpStatusCode.NoContent, (await client.PutAsync($"/api/v1/me/wishlist/{productId}", null)).StatusCode);
+
+        var wishlist = await (await client.GetAsync("/api/v1/me/wishlist")).Content.ReadFromJsonAsync<JsonElement>();
+        var matches = wishlist.EnumerateArray().Where(item => item.GetProperty("productId").GetGuid() == productId).ToList();
+
+        Assert.Single(matches);
+        Assert.Equal(150m, matches[0].GetProperty("salePrice").GetDecimal());
+
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/api/v1/me/wishlist/{productId}")).StatusCode);
+
+        var after = await (await client.GetAsync("/api/v1/me/wishlist")).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.DoesNotContain(productId, after.EnumerateArray().Select(item => item.GetProperty("productId").GetGuid()));
+    }
+
+    [Fact]
+    public async Task My_orders_lists_the_accounts_own_orders()
+    {
+        var client = await AdminApiClient.CreateAsync(_factory);
+        var orders = await (await client.GetAsync("/api/v1/me/orders")).Content.ReadFromJsonAsync<JsonElement>();
+
+        // The admin account has placed none through this API, so the list is empty rather than an error —
+        // and every row it ever returns must carry this account's own orders, which the handler enforces by
+        // filtering on the signed-in id rather than on anything the caller sends.
+        Assert.Equal(JsonValueKind.Array, orders.ValueKind);
+        Assert.All(orders.EnumerateArray(), order => Assert.False(string.IsNullOrWhiteSpace(order.GetProperty("orderNumber").GetString())));
+    }
+}

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Shop.Domain.Catalog;
 using Shop.Domain.Inventory;
 using Shop.Domain.Content;
+using Shop.Domain.Customers;
 using Shop.Domain.Orders;
 using Shop.Domain.Promotions;
 using Shop.Domain.Settings;
@@ -52,6 +53,10 @@ public sealed class ShopDbContext(DbContextOptions<ShopDbContext> options)
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
 
     public DbSet<OrderStatusHistory> OrderStatusHistory => Set<OrderStatusHistory>();
+
+    public DbSet<CustomerAddress> CustomerAddresses => Set<CustomerAddress>();
+
+    public DbSet<WishlistEntry> Wishlist => Set<WishlistEntry>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

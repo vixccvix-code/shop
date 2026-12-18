@@ -25,6 +25,13 @@ public sealed class OrderRepository(ShopDbContext database) : IOrderRepository
         database.Orders.Include(order => order.Items).Include(order => order.History)
             .FirstOrDefaultAsync(order => order.OrderNumber == orderNumber, cancellationToken);
 
+    public async Task<IReadOnlyList<Order>> ByUserAsync(Guid userId, CancellationToken cancellationToken) =>
+        await database.Orders.AsNoTracking()
+            .Include(order => order.Items)
+            .Where(order => order.UserId == userId)
+            .OrderByDescending(order => order.CreatedAt)
+            .ToListAsync(cancellationToken);
+
     public async Task<IReadOnlyList<Order>> SearchAsync(
         string? status,
         string? query,

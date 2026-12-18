@@ -160,6 +160,9 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
 
 builder.Services.AddAuthorization(options =>
 {
+    // 08's /me routes: any signed-in account, staff or customer.
+    options.AddPolicy("customer", policy => policy.RequireAuthenticatedUser());
+
     foreach (var permission in SeedData.AdminPermissions.Union(SeedData.StaffPermissions, StringComparer.Ordinal))
     {
         options.AddPolicy(permission, policy => policy

@@ -22,6 +22,8 @@ public interface IOrderRepository
 
     Task<Order?> FindByNumberAsync(string orderNumber, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<Order>> ByUserAsync(Guid userId, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<Order>> SearchAsync(string? status, string? query, DateTimeOffset? from, DateTimeOffset? to, int page, int pageSize, CancellationToken cancellationToken);
 }
 
