@@ -1,23 +1,12 @@
 using System.Net;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Shop.Api.IntegrationTests;
 
-public class ApiVersioningTests : IClassFixture<WebApplicationFactory<Program>>
+public class ApiVersioningTests : IClassFixture<ShopApiFactory>
 {
-    private readonly WebApplicationFactory<Program> _factory;
+    private readonly ShopApiFactory _factory;
 
-    public ApiVersioningTests(WebApplicationFactory<Program> factory)
-    {
-        _factory = factory.WithWebHostBuilder(builder =>
-        {
-            builder.UseEnvironment("Development");
-            builder.ConfigureServices(services =>
-                services.AddControllers().AddApplicationPart(typeof(ApiVersionProbeController).Assembly));
-        });
-    }
+    public ApiVersioningTests(ShopApiFactory factory) => _factory = factory;
 
     [Fact]
     public async Task Versioned_route_answers_under_api_v1()

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Shop.Application.Common.Interfaces;
 using Shop.Domain.Catalog;
 using Shop.Domain.Inventory;
 using Shop.Infrastructure.Identity;
@@ -19,13 +20,8 @@ public static class DependencyInjection
         var connectionString = configuration.GetConnectionString("Default") ?? string.Empty;
 
         services.AddDbContext<ShopDbContext>(options => options
-            .UseNpgsql(connectionString, npgsql =>
-            {
-                // 07: discount_type, product_status and stock_reason are Postgres enums.
-                npgsql.MapEnum<DiscountType>("discount_type");
-                npgsql.MapEnum<ProductStatus>("product_status");
-                npgsql.MapEnum<StockReason>("stock_reason");
-            })
+            // 07: discount_type, product_status and stock_reason are Postgres enums.
+            .UseNpgsql(connectionString, ShopDbContextFactory.ConfigureNpgsql)
             .UseSnakeCaseNamingConvention());
 
         services
@@ -37,6 +33,27 @@ public static class DependencyInjection
             })
             .AddRoles<AppRole>()
             .AddEntityFrameworkStores<ShopDbContext>();
+
+        // The signing key is validated at startup rather than read eagerly, so tests and any host
+        // that configures it late still work, and a missing key fails loudly instead of silently.
+        services.AddOptions<JwtOptions>()
+            .Bind(configuration.GetSection(JwtOptions.SectionName))
+            // Also accept the flat JWT_SIGNING_KEY environment variable, which is the name
+            // operations will set; the section binding alone would need Jwt__SigningKey.
+            .PostConfigure(options =>
+            {
+                if (string.IsNullOrWhiteSpace(options.SigningKey))
+                {
+                    options.SigningKey = configuration["JWT_SIGNING_KEY"]
+                        ?? Environment.GetEnvironmentVariable("JWT_SIGNING_KEY")
+                        ?? string.Empty;
+                }
+            })
+            .Validate(options => !string.IsNullOrWhiteSpace(options.SigningKey),
+                "Jwt:SigningKey is not configured. Set JWT_SIGNING_KEY (or Jwt__SigningKey) - 01 §4 rule 9: no secrets in the repo.")
+            .Validate(options => options.AccessTokenMinutes > 0, "Jwt:AccessTokenMinutes must be positive.")
+            .ValidateOnStart();
+        services.AddScoped<IIdentityService, IdentityService>();
 
         return services;
     }

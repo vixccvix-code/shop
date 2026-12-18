@@ -1,14 +1,12 @@
 using System.Net;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace Shop.Api.IntegrationTests;
 
-public class HealthEndpointTests : IClassFixture<WebApplicationFactory<Program>>
+public class HealthEndpointTests : IClassFixture<ShopApiFactory>
 {
-    private readonly WebApplicationFactory<Program> _factory;
+    private readonly ShopApiFactory _factory;
 
-    public HealthEndpointTests(WebApplicationFactory<Program> factory) => _factory = factory;
+    public HealthEndpointTests(ShopApiFactory factory) => _factory = factory;
 
     [Fact]
     public async Task Health_endpoint_returns_healthy()
@@ -24,7 +22,7 @@ public class HealthEndpointTests : IClassFixture<WebApplicationFactory<Program>>
     [Fact]
     public async Task Swagger_document_is_served_in_development()
     {
-        var client = _factory.WithWebHostBuilder(b => b.UseEnvironment("Development")).CreateClient();
+        var client = _factory.CreateClient();
 
         var response = await client.GetAsync("/swagger/v1/swagger.json");
 
