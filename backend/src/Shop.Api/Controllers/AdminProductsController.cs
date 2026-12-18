@@ -137,6 +137,29 @@ public sealed class AdminProductsController(ISender sender) : ControllerBase
             ? NoContent()
             : NotFoundProblem("image.not_found");
 
+    [HttpPost("bulk")]
+    [Authorize(Policy = Write)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Bulk([FromBody] BulkRequest request, CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(
+            new BulkProductActionCommand(request.Ids, request.Action, request.Payload?.PricePercent, request.Payload?.CategoryId),
+            cancellationToken);
+
+        if (result.ErrorCode is null)
+        {
+            return Ok(new { affected = result.Affected });
+        }
+
+        return result.ErrorCode == "product.not_found"
+            ? NotFoundProblem(result.ErrorCode)
+            : BadRequestProblem(result.ErrorCode);
+    }
+
+    public sealed record BulkPayload(decimal? PricePercent, Guid? CategoryId);
+
+    public sealed record BulkRequest(IReadOnlyList<Guid> Ids, string Action, BulkPayload? Payload);
+
     public sealed record PatchStatusRequest(ProductStatus Status);
 
     public sealed record PatchPriceRequest(decimal Price, ProductDiscountInput? Discount);

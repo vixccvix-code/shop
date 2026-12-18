@@ -128,6 +128,51 @@ public sealed class AdminCatalogEndpointTests : IClassFixture<ShopApiFactory>
     }
 
     [Fact]
+    public async Task A_bulk_action_publishes_and_reprices_the_selected_products()
+    {
+        var client = await AdminApiClient.CreateAsync(_factory);
+        var categoryId = await IdOf(await client.PostAsJsonAsync("/api/v1/admin/categories", AdminApiClient.CategoryBody()));
+
+        var first = await IdOf(await client.PostAsJsonAsync("/api/v1/admin/products", AdminApiClient.ProductBody(categoryId)));
+        var second = await IdOf(await client.PostAsJsonAsync("/api/v1/admin/products", AdminApiClient.ProductBody(categoryId)));
+
+        var publish = await client.PostAsJsonAsync(
+            "/api/v1/admin/products/bulk",
+            new { ids = new[] { first, second }, action = "publish", payload = (object?)null });
+
+        Assert.Equal(HttpStatusCode.OK, publish.StatusCode);
+        Assert.Equal(2, (await publish.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("affected").GetInt32());
+
+        var afterPublish = await (await client.GetAsync($"/api/v1/admin/products/{first}")).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("published", afterPublish.GetProperty("status").GetString()!.ToLowerInvariant());
+
+        // 50.00 becomes 60.00 at +20 percent.
+        var reprice = await client.PostAsJsonAsync(
+            "/api/v1/admin/products/bulk",
+            new { ids = new[] { first, second }, action = "price_percent", payload = new { pricePercent = 20m, categoryId = (Guid?)null } });
+
+        Assert.Equal(HttpStatusCode.OK, reprice.StatusCode);
+
+        var afterReprice = await (await client.GetAsync($"/api/v1/admin/products/{first}")).Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(60m, afterReprice.GetProperty("price").GetDecimal());
+        Assert.Equal(60m, afterReprice.GetProperty("salePrice").GetDecimal());
+    }
+
+    [Fact]
+    public async Task A_bulk_action_with_an_unknown_name_is_a_400()
+    {
+        var client = await AdminApiClient.CreateAsync(_factory);
+
+        var response = await client.PostAsJsonAsync(
+            "/api/v1/admin/products/bulk",
+            new { ids = new[] { Guid.NewGuid() }, action = "explode", payload = (object?)null });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("validation.failed", problem.GetProperty("code").GetString());
+    }
+
+    [Fact]
     public async Task An_adjustment_with_both_delta_and_setTo_is_refused()
     {
         var client = await AdminApiClient.CreateAsync(_factory);
