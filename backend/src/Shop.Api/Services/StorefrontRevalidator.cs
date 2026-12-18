@@ -26,14 +26,31 @@ public sealed class StorefrontRevalidator(
             return;
         }
 
+        // A storefront that refuses the call because the secret is missing looks exactly like a save that did
+        // not happen, from the shop's side. Say so rather than sending a request that will be refused.
+        if (string.IsNullOrWhiteSpace(secret))
+        {
+            logger.LogWarning(
+                "The storefront is configured at {BaseUrl} but no Storefront:RevalidateSecret is set, so the revalidation will be refused and the change will not appear until the cache expires.",
+                baseUrl);
+        }
+
         try
         {
             var client = httpClientFactory.CreateClient(nameof(StorefrontRevalidator));
             logger.LogInformation("Revalidating {Tags} on the storefront at {BaseUrl}.", string.Join(',', tags), baseUrl);
-            await client.PostAsJsonAsync(
+            var response = await client.PostAsJsonAsync(
                 $"{baseUrl.TrimEnd('/')}/internal/revalidate",
                 new { tags, secret },
                 cancellationToken);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                logger.LogWarning(
+                    "The storefront refused the revalidation of {Tags} with {Status}. The change will not appear until the cache expires.",
+                    string.Join(',', tags),
+                    (int)response.StatusCode);
+            }
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
         {

@@ -55,7 +55,28 @@ for project in "${PROJECTS[@]}"; do
   dotnet test "tests/$project" --no-build --nologo --logger "console;verbosity=$VERBOSITY" >> "$LOG" 2>&1
 done
 
-echo "log: $LOG"
 grep -E "^(Passed!|Failed!)" "$LOG" || true
 echo "failures: $(grep -c '\[FAIL\]' "$LOG" || true)"
 grep -E '\[FAIL\]' "$LOG" | sed 's/^/  /' || true
+
+# Stage 2: the browser scenarios. They run here rather than inside dotnet test because a browser inside the
+# test host, beside the whole integration suite on a two-gigabyte box, produces failures that are really memory
+# pressure. The apps have to be running; the stage says so plainly when they are not.
+if [ "${1:-}" != "--no-e2e" ]; then
+  echo "--- e2e stage"
+
+  if ! curl -sf -o /dev/null "${E2E_API_URL:-http://localhost:5080}/health"; then
+    echo "e2e: skipped, the API is not running on 5080"
+  elif ! curl -sf -o /dev/null "${E2E_STOREFRONT_URL:-http://localhost:3000}/"; then
+    echo "e2e: skipped, the storefront is not running on 3000"
+  elif ! curl -sf -o /dev/null "${E2E_ADMIN_URL:-http://localhost:3001}/login"; then
+    echo "e2e: skipped, the admin is not running on 3001"
+  else
+    ( cd frontend/apps/storefront && node ../../../e2e/run.mjs ) 2>&1 | tee -a "$LOG"
+    status=${PIPESTATUS[0]}
+    echo "e2e: $([ "$status" = "0" ] && echo passed || echo failed)"
+    [ "$status" = "0" ] || echo "e2e stage failed — see $LOG"
+  fi
+fi
+
+echo "log: $LOG"

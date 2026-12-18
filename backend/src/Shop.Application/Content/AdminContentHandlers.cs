@@ -23,7 +23,7 @@ public sealed class GetBannerQueryHandler(IContentRepository content) : IRequest
     }
 }
 
-public sealed class CreateBannerCommandHandler(IContentRepository content, ICurrentUser currentUser)
+public sealed class CreateBannerCommandHandler(IContentRepository content, ICurrentUser currentUser, IStorefrontRevalidator revalidator)
     : IRequestHandler<CreateBannerCommand, BannerView?>
 {
     public async Task<BannerView?> Handle(CreateBannerCommand request, CancellationToken cancellationToken)
@@ -39,11 +39,15 @@ public sealed class CreateBannerCommandHandler(IContentRepository content, ICurr
         await content.AddBannerAsync(banner, cancellationToken);
         await content.SaveBannerAsync(banner, cancellationToken);
 
+        // The homepage is cached on the storefront. A banner change that waits for the cache window reads as a
+        // save that did not happen — the same bug the nav and the contact block each had.
+        await revalidator.RevalidateAsync(["home"], cancellationToken);
+
         return new BannerView(banner.Id, banner.ToInput());
     }
 }
 
-public sealed class UpdateBannerCommandHandler(IContentRepository content) : IRequestHandler<UpdateBannerCommand, BannerView?>
+public sealed class UpdateBannerCommandHandler(IContentRepository content, IStorefrontRevalidator revalidator) : IRequestHandler<UpdateBannerCommand, BannerView?>
 {
     public async Task<BannerView?> Handle(UpdateBannerCommand request, CancellationToken cancellationToken)
     {
@@ -56,12 +60,13 @@ public sealed class UpdateBannerCommandHandler(IContentRepository content) : IRe
 
         banner.Apply(request.Banner);
         await content.SaveBannerAsync(banner, cancellationToken);
+        await revalidator.RevalidateAsync(["home"], cancellationToken);
 
         return new BannerView(banner.Id, banner.ToInput());
     }
 }
 
-public sealed class DeleteBannerCommandHandler(IContentRepository content) : IRequestHandler<DeleteBannerCommand, bool>
+public sealed class DeleteBannerCommandHandler(IContentRepository content, IStorefrontRevalidator revalidator) : IRequestHandler<DeleteBannerCommand, bool>
 {
     public async Task<bool> Handle(DeleteBannerCommand request, CancellationToken cancellationToken)
     {
@@ -75,6 +80,7 @@ public sealed class DeleteBannerCommandHandler(IContentRepository content) : IRe
         // 07 keeps a deleted flag rather than removing the row, so a banner's history survives.
         banner.IsDeleted = true;
         await content.SaveBannerAsync(banner, cancellationToken);
+        await revalidator.RevalidateAsync(["home"], cancellationToken);
 
         return true;
     }
