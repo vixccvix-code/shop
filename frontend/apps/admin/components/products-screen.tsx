@@ -99,7 +99,7 @@ export function ProductsScreen({
     const setTo = Number(raw);
     if (!Number.isFinite(setTo) || setTo < 0) return;
 
-    const ok = await call(`/api/v1/admin/inventory/${product.id}`, {
+    const ok = await call(`/api/admin/inventory/${product.id}`, {
       method: 'PATCH',
       body: JSON.stringify({ setTo, reason: 'manual', note: 'inline edit' })
     });
@@ -114,7 +114,7 @@ export function ProductsScreen({
     const price = Number(raw);
     if (!Number.isFinite(price) || price < 0) return;
 
-    const ok = await call(`/api/v1/admin/products/${product.id}/price`, {
+    const ok = await call(`/api/admin/products/${product.id}/price`, {
       method: 'PATCH',
       body: JSON.stringify({
         price,
@@ -126,14 +126,14 @@ export function ProductsScreen({
   };
 
   const toggleStatus = async (product: ProductRow) => {
-    await call(`/api/v1/admin/products/${product.id}/status`, {
+    await call(`/api/admin/products/${product.id}/status`, {
       method: 'PATCH',
       body: JSON.stringify({ status: product.status.toLowerCase() === 'published' ? 'draft' : 'published' })
     });
   };
 
   const runBulk = async (action: string, payload?: unknown) => {
-    const ok = await call('/api/v1/admin/products/bulk', {
+    const ok = await call('/api/admin/products/bulk', {
       method: 'POST',
       body: JSON.stringify({ ids: selected, action, payload: payload ?? null })
     });
@@ -148,7 +148,9 @@ export function ProductsScreen({
       sortable: false,
       render: (product) => (
         <div className="flex flex-col">
-          <span className="font-medium">{product.nameAr}</span>
+          <a href={`/products/${product.id}`} className="font-medium hover:text-brand-700">
+            {product.nameAr}
+          </a>
           <span className="text-xs text-content-muted" dir="ltr">
             {product.sku}
           </span>

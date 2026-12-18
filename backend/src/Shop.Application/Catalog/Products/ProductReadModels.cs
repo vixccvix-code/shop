@@ -48,10 +48,13 @@ public sealed record ProductDetail(
     IReadOnlyList<Guid> CategoryIds,
     Guid? PrimaryCategoryId,
     IReadOnlyList<Guid> TagIds,
+    IReadOnlyList<ProductImageItem> Images,
     string? SeoTitle,
     string? SeoDescription,
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt);
+
+public sealed record ProductImageItem(Guid Id, string Url, string? ThumbUrl, bool IsMain, int SortOrder);
 
 public static class ProductReadModels
 {
@@ -99,6 +102,11 @@ public static class ProductReadModels
         product.Categories.Select(category => category.CategoryId).ToList(),
         product.Categories.FirstOrDefault(category => category.IsPrimary)?.CategoryId,
         product.Tags.Select(tag => tag.TagId).ToList(),
+        product.Images
+            .OrderByDescending(image => image.IsMain)
+            .ThenBy(image => image.SortOrder)
+            .Select(image => new ProductImageItem(image.Id, image.Url, image.ThumbUrl, image.IsMain, image.SortOrder))
+            .ToList(),
         product.SeoTitle,
         product.SeoDescription,
         product.CreatedAt,
