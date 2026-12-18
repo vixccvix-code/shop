@@ -26,6 +26,8 @@ public static class DependencyInjection
             .UseSnakeCaseNamingConvention());
 
         services.AddScoped<IProductRepository, ProductRepository>();
+        services.AddScoped<ICatalogStructureRepository, CatalogStructureRepository>();
+        services.AddScoped<IInventoryRepository, InventoryRepository>();
 
         // T103: uploads. The local implementation stands in for MinIO/S3 behind IFileStorage (06 §3).
         services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.SectionName));

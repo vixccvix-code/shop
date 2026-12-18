@@ -11,6 +11,7 @@ using Shop.Api.Authorization;
 using Shop.Api.Health;
 using Shop.Api.Middleware;
 using Shop.Application;
+using Shop.Application.Common.Interfaces;
 using Shop.Infrastructure;
 using Shop.Infrastructure.Identity;
 
@@ -134,6 +135,9 @@ builder.Services.AddAuthorization(options =>
 });
 
 builder.Services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
+
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, Shop.Api.Identity.HttpCurrentUser>();
 
 var app = builder.Build();
 
