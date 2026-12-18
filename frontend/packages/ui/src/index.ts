@@ -33,3 +33,6 @@ export type {
   DataTableProps,
   SortDirection
 } from './patterns/data-table';
+
+export { ProductCard, PriceTag, DiscountBadge, StockBadge, ProductCarousel } from './patterns/product-card';
+export type { ProductCardData } from './patterns/product-card';

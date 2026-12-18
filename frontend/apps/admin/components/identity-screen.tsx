@@ -149,15 +149,12 @@ export function IdentityScreen({ identity, initialPreview }: { identity: Identit
                 <>
                   {/* Previews at the two sizes 05 §4.9 asks for, on a light and a dark surface. */}
                   <span className="flex h-10 w-20 items-center justify-center rounded-sm border border-border bg-white p-1">
-                    {/* eslint-disable-next-line */}
                     <img src={logoUrl} alt="معاينة اللوجو" className="max-h-8 max-w-full object-contain" />
                   </span>
                   <span className="flex h-10 w-20 items-center justify-center rounded-sm bg-neutral-900 p-1">
-                    {/* eslint-disable-next-line */}
                     <img src={logoUrl} alt="معاينة اللوجو على خلفية غامقة" className="max-h-8 max-w-full object-contain" />
                   </span>
                   {logoSquareUrl ? (
-                    // eslint-disable-next-line
                     <img src={logoSquareUrl} alt="المربع المشتق" className="h-8 w-8 rounded-sm border border-border object-cover" />
                   ) : null}
                 </>
@@ -225,7 +222,6 @@ export function IdentityScreen({ identity, initialPreview }: { identity: Identit
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-sm font-semibold text-content-primary">{storeNameAr || 'اسم المتجر'}</span>
                 {logoUrl ? (
-                  // eslint-disable-next-line
                   <img src={logoUrl} alt="" className="h-6 object-contain" />
                 ) : null}
               </div>
