@@ -2,11 +2,16 @@ import Link from 'next/link';
 import { MegaMenu } from './mega-menu';
 import { SearchBox } from './search-box';
 import { CartButton } from './cart-button';
+import { hasSession } from '@/lib/account';
 import { menuHref, type CategoryNode, type MenuNode } from '@/lib/catalog';
 import type { PublicIdentity } from '@/lib/theme';
 
-/** 04 §1: sticky, three bars on desktop, the compact form on mobile. */
-export function SiteHeader({ identity, categories, menu }: { identity: PublicIdentity; categories: CategoryNode[]; menu: MenuNode[] }) {
+/**
+ * 04 §1: sticky, three bars on desktop, the compact form on mobile. It reads the customer's session so the
+ * top strip says حسابي to someone signed in rather than offering them a login they do not need.
+ */
+export async function SiteHeader({ identity, categories, menu }: { identity: PublicIdentity; categories: CategoryNode[]; menu: MenuNode[] }) {
+  const signedIn = await hasSession();
   const wordmark = (
     <span className="text-lg font-bold text-content-primary">{identity.storeName}</span>
   );
@@ -20,7 +25,7 @@ export function SiteHeader({ identity, categories, menu }: { identity: PublicIde
           <div className="flex items-center gap-4">
             <span>العربية</span>
             <Link href="/account" className="hover:text-brand-600">
-              تسجيل الدخول
+              {signedIn ? 'حسابي' : 'تسجيل الدخول'}
             </Link>
           </div>
         </div>

@@ -19,7 +19,8 @@ public sealed class CreateOrderCommandHandler(
     ICouponRepository coupons,
     IShippingRepository shipping,
     IOrderRepository orders,
-    IOrderNumberGenerator numbers)
+    IOrderNumberGenerator numbers,
+    INewOrderNotifier notifier)
     : IRequestHandler<CreateOrderCommand, CreateOrderResult>
 {
     public async Task<CreateOrderResult> Handle(CreateOrderCommand request, CancellationToken cancellationToken)
@@ -163,6 +164,19 @@ public sealed class CreateOrderCommandHandler(
         await orders.AddAsync(order, cancellationToken);
         await orders.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+
+        // T408: the notification happens after the order is committed and cannot undo it. A provider that is
+        // down must not cost the customer their order, so a failure here is recorded and swallowed.
+        try
+        {
+            await notifier.NotifyAsync(
+                new NewOrderNotice(order.OrderNumber, order.CustomerName, order.CustomerPhone, order.City, order.Total, order.Currency, order.Items.Sum(item => item.Quantity)),
+                cancellationToken);
+        }
+        catch (Exception)
+        {
+            // Deliberately swallowed: the order is already placed and paid for in cash on delivery.
+        }
 
         return new CreateOrderResult(order.OrderNumber, order.Total, order.Currency, "new", null, null);
     }

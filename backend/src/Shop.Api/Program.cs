@@ -134,6 +134,10 @@ builder.Services.AddHostedService<Shop.Api.Services.ContentScheduleWorker>();
 // T115: the storefront is told to revalidate the settings tag after a save (11 §5.3).
 builder.Services.AddHttpClient(nameof(Shop.Api.Services.StorefrontRevalidator));
 builder.Services.AddSingleton<Shop.Application.Common.Interfaces.IStorefrontRevalidator, Shop.Api.Services.StorefrontRevalidator>();
+
+// T408: the optional new-order notification. The log-only implementation is the default; a real provider
+// replaces this registration and nothing else.
+builder.Services.AddScoped<Shop.Application.Common.Interfaces.INewOrderNotifier, Shop.Api.Services.LoggingNewOrderNotifier>();
 builder.Services.AddInfrastructure(builder.Configuration);
 
 // T005: JWT bearer authentication (01 §2: access token 15 minutes) and one policy per permission.
