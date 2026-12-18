@@ -14,6 +14,12 @@ public sealed class ProductRepository(ShopDbContext database) : IProductReposito
         return Task.CompletedTask;
     }
 
+    public Task<Product?> FindBySkuAsync(string sku, CancellationToken cancellationToken) =>
+        database.Products
+            .Include(product => product.Categories)
+            .Include(product => product.Tags)
+            .FirstOrDefaultAsync(product => product.Sku == sku && !product.IsDeleted, cancellationToken);
+
     public Task<Product?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         database.Products
             .Include(product => product.Categories)

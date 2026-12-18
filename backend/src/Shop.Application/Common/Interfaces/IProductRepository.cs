@@ -9,6 +9,8 @@ public interface IProductRepository
 
     Task<Product?> FindAsync(Guid id, CancellationToken cancellationToken);
 
+    Task<Product?> FindBySkuAsync(string sku, CancellationToken cancellationToken);
+
     /// <summary>08's admin list: filters, sort and one page, plus the total for the pager.</summary>
     Task<(IReadOnlyList<Product> Items, int Total)> ListAsync(Catalog.Products.ProductListQuery query, CancellationToken cancellationToken);
 

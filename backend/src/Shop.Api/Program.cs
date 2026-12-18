@@ -100,6 +100,7 @@ if (!string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("Defaul
 builder.Services.AddHealthChecks().AddCheck<StorageHealthCheck>("storage", tags: ["ready"]);
 
 builder.Services.AddApplication();
+builder.Services.AddHostedService<Shop.Api.Import.ProductImportWorker>();
 builder.Services.AddInfrastructure(builder.Configuration);
 
 // T005: JWT bearer authentication (01 §2: access token 15 minutes) and one policy per permission.

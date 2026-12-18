@@ -26,6 +26,9 @@ internal sealed class FakeProductRepository : IProductRepository
 
     public Task AddAsync(Product product, CancellationToken cancellationToken) => Task.CompletedTask;
 
+    public Task<Product?> FindBySkuAsync(string sku, CancellationToken cancellationToken) =>
+        Task.FromResult(Product?.Sku == sku ? Product : null);
+
     public Task<Product?> FindAsync(Guid id, CancellationToken cancellationToken) =>
         Task.FromResult(Product?.Id == id ? Product : null);
 

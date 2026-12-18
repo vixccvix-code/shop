@@ -7,6 +7,7 @@ using Shop.Domain.Catalog;
 using Shop.Domain.Inventory;
 using Shop.Infrastructure.Identity;
 using Shop.Infrastructure.Persistence;
+using Shop.Infrastructure.Spreadsheets;
 using Shop.Infrastructure.Storage;
 
 namespace Shop.Infrastructure;
@@ -35,6 +36,10 @@ public static class DependencyInjection
         services.AddSingleton<IFileStorage>(provider => provider.GetRequiredService<LocalFileStorage>());
         services.AddSingleton<IFileStorageHealth>(provider => provider.GetRequiredService<LocalFileStorage>());
         services.AddSingleton<IImageProcessor, SkiaSharpImageProcessor>();
+
+        // T111: the import queue and its readers.
+        services.AddSingleton<IProductImportJobStore, InMemoryProductImportJobStore>();
+        services.AddSingleton<IProductImportReader, ProductImportReader>();
 
         services
             .AddIdentityCore<AppUser>(options =>

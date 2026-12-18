@@ -4,6 +4,7 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Shop.Application.Catalog.Products;
+using Shop.Application.Catalog.Products.Import;
 
 namespace Shop.Api.Controllers;
 
@@ -37,6 +38,36 @@ public sealed class AdminProductSpreadsheetController(ISender sender) : Controll
         }
 
         return File(ToBytes(workbook), ContentType, $"products-{DateTime.UtcNow:yyyyMMdd}.xlsx");
+    }
+
+    [HttpPost("import")]
+    [Authorize(Policy = "products.write")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(20 * 1024 * 1024)]
+    public async Task<IActionResult> Import(IFormFile file, CancellationToken cancellationToken)
+    {
+        await using var content = file.OpenReadStream();
+        var result = await sender.Send(new ImportProductsCommand(content, file.FileName), cancellationToken);
+
+        return result.JobId is { } jobId
+            ? StatusCode(StatusCodes.Status202Accepted, new { jobId, total = result.Total })
+            : Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "The file could not be imported.",
+                extensions: new Dictionary<string, object?> { ["code"] = result.ErrorCode });
+    }
+
+    [HttpGet("import/{jobId:guid}")]
+    public async Task<IActionResult> ImportStatus(Guid jobId, CancellationToken cancellationToken)
+    {
+        var job = await sender.Send(new ImportJobQuery(jobId), cancellationToken);
+
+        return job is null
+            ? Problem(
+                statusCode: StatusCodes.Status404NotFound,
+                title: "No such import job.",
+                extensions: new Dictionary<string, object?> { ["code"] = "import.not_found" })
+            : Ok(job);
     }
 
     [HttpGet("import-template")]
