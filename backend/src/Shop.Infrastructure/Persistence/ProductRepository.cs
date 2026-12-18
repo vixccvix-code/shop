@@ -13,7 +13,10 @@ internal sealed class ProductRepository(ShopDbContext database) : IProductReposi
     }
 
     public Task<Product?> FindAsync(Guid id, CancellationToken cancellationToken) =>
-        database.Products.FirstOrDefaultAsync(product => product.Id == id && !product.IsDeleted, cancellationToken);
+        database.Products
+            .Include(product => product.Categories)
+            .Include(product => product.Tags)
+            .FirstOrDefaultAsync(product => product.Id == id && !product.IsDeleted, cancellationToken);
 
     public Task<bool> SkuExistsAsync(string sku, Guid? exceptProductId, CancellationToken cancellationToken) =>
         database.Products.AnyAsync(

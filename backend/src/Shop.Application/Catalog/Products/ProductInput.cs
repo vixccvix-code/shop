@@ -88,4 +88,61 @@ public sealed record ProductInput(
 
         return product;
     }
+
+    /// <summary>
+    /// Applies the input to a product that already exists. Identity, stock, sales count and the
+    /// search text are left alone: the first two are their own commands, and the search text
+    /// belongs to BR-6's normalizer, which is not built yet.
+    /// </summary>
+    public void ApplyTo(Product product)
+    {
+        product.Sku = Sku.Trim();
+        product.Barcode = string.IsNullOrWhiteSpace(Barcode) ? null : Barcode.Trim();
+        product.NameAr = NameAr.Trim();
+        product.NameEn = string.IsNullOrWhiteSpace(NameEn) ? null : NameEn.Trim();
+        product.Slug = Slug.Trim();
+        product.BrandId = BrandId;
+        product.ShortDescAr = ShortDescAr;
+        product.ShortDescEn = ShortDescEn;
+        product.DescriptionAr = DescriptionAr;
+        product.DescriptionEn = DescriptionEn;
+        product.Specifications = Specifications
+            .Select(specification => new ProductSpecification
+            {
+                LabelAr = specification.LabelAr.Trim(),
+                ValueAr = specification.ValueAr.Trim(),
+                LabelEn = specification.LabelEn?.Trim(),
+                ValueEn = specification.ValueEn?.Trim()
+            })
+            .ToList();
+        product.Price = ProductPricing.Round(Price);
+        product.DiscountType = Discount?.Type;
+        product.DiscountValue = Discount is null ? null : ProductPricing.Round(Discount.Value);
+        product.DiscountStartsAt = Discount?.StartsAt;
+        product.DiscountEndsAt = Discount?.EndsAt;
+        product.LowStockThreshold = LowStockThreshold;
+        product.Status = Status;
+        product.SeoTitle = SeoTitle;
+        product.SeoDescription = SeoDescription;
+        product.UpdatedAt = DateTimeOffset.UtcNow;
+
+        product.Categories.Clear();
+        foreach (var categoryId in CategoryIds)
+        {
+            product.Categories.Add(new ProductCategory
+            {
+                ProductId = product.Id,
+                CategoryId = categoryId,
+                IsPrimary = PrimaryCategoryId == categoryId
+            });
+        }
+
+        product.Tags.Clear();
+        foreach (var tagId in TagIds)
+        {
+            product.Tags.Add(new ProductTag { ProductId = product.Id, TagId = tagId });
+        }
+
+        product.SalePrice = ProductPricing.ComputeSalePrice(product.Price, product.DiscountType, product.DiscountValue);
+    }
 }
