@@ -104,6 +104,9 @@ builder.Services.AddMemoryCache();
 builder.Services.AddApplication();
 builder.Services.AddHostedService<Shop.Api.Import.ProductImportWorker>();
 
+// T306: banners and sections come and go on their dates.
+builder.Services.AddHostedService<Shop.Api.Services.ContentScheduleWorker>();
+
 // T115: the storefront is told to revalidate the settings tag after a save (11 §5.3).
 builder.Services.AddHttpClient(nameof(Shop.Api.Services.StorefrontRevalidator));
 builder.Services.AddSingleton<Shop.Application.Common.Interfaces.IStorefrontRevalidator, Shop.Api.Services.StorefrontRevalidator>();

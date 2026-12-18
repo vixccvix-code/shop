@@ -22,3 +22,43 @@ export async function fetchCategoryTree(): Promise<CategoryNode[]> {
     return [];
   }
 }
+
+export type MenuNode = {
+  id: string;
+  parentId: string | null;
+  labelAr: string;
+  linkType: string;
+  linkTarget: string | null;
+  children: MenuNode[];
+};
+
+/** 08 line 17: the header and footer trees the admin edits (T306). */
+export async function fetchMenu(code: string): Promise<MenuNode[]> {
+  try {
+    const response = await fetch(`${apiBaseUrl}/api/v1/menus/${code}`, { next: { revalidate: 60, tags: ['menus'] } });
+
+    return response.ok ? ((await response.json()) as MenuNode[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The admin stores a link type and a target; this turns that pair into a URL. */
+export function menuHref(item: MenuNode): string {
+  const target = item.linkTarget ?? '';
+
+  switch (item.linkType) {
+    case 'category':
+      return `/c/${target}`;
+    case 'product':
+      return `/p/${target}`;
+    case 'page':
+      return `/p/${target}`;
+    case 'brand':
+      return `/search?q=${encodeURIComponent(target)}`;
+    case 'url':
+      return target || '#';
+    default:
+      return '#';
+  }
+}

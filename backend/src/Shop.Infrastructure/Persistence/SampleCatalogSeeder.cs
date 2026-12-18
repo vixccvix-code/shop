@@ -17,10 +17,23 @@ public sealed class SampleCatalogSeeder(ShopDbContext database, ILogger<SampleCa
 
     public async Task SeedAsync(CancellationToken cancellationToken)
     {
-        // The two halves are guarded separately: a database that already has products may still have no
-        // homepage, and the homepage is what makes the storefront look like a shop.
+        // The three parts are guarded separately, so a database that has one of them still gets the others
+        // without duplicating what is already there.
         var hasProducts = await database.Products.AnyAsync(product => !product.IsDeleted, cancellationToken);
         var hasHomepage = await database.HomeSections.AnyAsync(cancellationToken);
+        var hasMenus = await database.MenuItems.AnyAsync(cancellationToken);
+
+        if (hasProducts && hasHomepage && hasMenus)
+        {
+            return;
+        }
+
+        if (!hasMenus)
+        {
+            AddMenus(database);
+            await database.SaveChangesAsync(cancellationToken);
+            logger.LogInformation("Sample menus seeded.");
+        }
 
         if (hasProducts && hasHomepage)
         {
@@ -353,6 +366,31 @@ public sealed class SampleCatalogSeeder(ShopDbContext database, ILogger<SampleCa
                 CreatedAt = SeededAt,
                 UpdatedAt = SeededAt
             });
+    }
+
+    /// <summary>The header and footer menus the storefront renders (T306), also sample data.</summary>
+    private static void AddMenus(ShopDbContext database)
+    {
+        MenuItem Item(string code, string label, string linkType, string target, int order) => new()
+        {
+            Id = Guid.NewGuid(),
+            MenuCode = code,
+            LabelAr = label,
+            LinkType = Enum.Parse<LinkType>(linkType, ignoreCase: true),
+            LinkTarget = target,
+            SortOrder = order,
+            IsActive = true,
+            CreatedAt = SeededAt,
+            UpdatedAt = SeededAt
+        };
+
+        database.MenuItems.AddRange(
+            Item("header", "عروض اليوم", "url", "/c/sample-tshirts?onSale=true", 0),
+            Item("header", "وصل حديثًا", "url", "/new", 1),
+            Item("footer_1", "التوصيل", "page", "shipping", 0),
+            Item("footer_1", "الاستبدال والاسترجاع", "page", "returns", 1),
+            Item("footer_2", "كل التيشيرتات", "category", "sample-tshirts", 0),
+            Item("footer_2", "الشنط", "category", "sample-bags", 1));
     }
 
     private static void AddProduct(ShopDbContext database, Product product, Guid categoryId, string imagePath)

@@ -1,11 +1,11 @@
 import Link from 'next/link';
 import { MegaMenu } from './mega-menu';
 import { SearchBox } from './search-box';
-import type { CategoryNode } from '@/lib/catalog';
+import { menuHref, type CategoryNode, type MenuNode } from '@/lib/catalog';
 import type { PublicIdentity } from '@/lib/theme';
 
 /** 04 §1: sticky, three bars on desktop, the compact form on mobile. */
-export function SiteHeader({ identity, categories }: { identity: PublicIdentity; categories: CategoryNode[] }) {
+export function SiteHeader({ identity, categories, menu }: { identity: PublicIdentity; categories: CategoryNode[]; menu: MenuNode[] }) {
   const wordmark = (
     <span className="text-lg font-bold text-content-primary">{identity.storeName}</span>
   );
@@ -53,12 +53,16 @@ export function SiteHeader({ identity, categories }: { identity: PublicIdentity;
       <div className="hidden border-t border-border md:block">
         <div className="mx-auto flex max-w-[1320px] items-center gap-2 px-4 py-1">
           <MegaMenu categories={categories} />
-          <Link href="/offers" className="rounded-md px-3 py-2 text-sm text-content-secondary hover:bg-brand-50">
-            عروض اليوم
-          </Link>
-          <Link href="/new" className="rounded-md px-3 py-2 text-sm text-content-secondary hover:bg-brand-50">
-            وصل حديثًا
-          </Link>
+          {/* T306: the header links come from the admin's menu, not from the code. */}
+          {menu.map((item) => (
+            <a
+              key={item.id}
+              href={menuHref(item)}
+              className="rounded-md px-3 py-2 text-sm text-content-secondary hover:bg-brand-50"
+            >
+              {item.labelAr}
+            </a>
+          ))}
           {categories.slice(0, 6).map((category) => (
             <Link
               key={category.id}

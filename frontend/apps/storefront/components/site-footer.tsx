@@ -1,15 +1,15 @@
 import Link from 'next/link';
-import type { CategoryNode } from '@/lib/catalog';
+import { menuHref, type CategoryNode, type MenuNode } from '@/lib/catalog';
 import type { PublicIdentity } from '@/lib/theme';
 
 /**
  * 04 §3: about, customer service, categories, social, payment. Cash on delivery only (BR-9), and no
  * mention of tax anywhere, which is also BR-9.
  */
-export function SiteFooter({ identity, categories }: { identity: PublicIdentity; categories: CategoryNode[] }) {
+export function SiteFooter({ identity, categories, footerOne, footerTwo }: { identity: PublicIdentity; categories: CategoryNode[]; footerOne: MenuNode[]; footerTwo: MenuNode[] }) {
   return (
     <footer className="mt-10 border-t border-border bg-surface">
-      <div className="mx-auto grid max-w-[1320px] grid-cols-2 gap-6 px-4 py-8 md:grid-cols-4">
+      <div className="mx-auto grid max-w-[1320px] grid-cols-2 gap-6 px-4 py-8 md:grid-cols-5">
         <div>
           <p className="mb-2 text-base font-bold text-content-primary">{identity.storeName}</p>
           <p className="text-sm text-content-secondary">متجر عربي يبيع بالعربي، والتوصيل لكل المحافظات.</p>
@@ -18,10 +18,26 @@ export function SiteFooter({ identity, categories }: { identity: PublicIdentity;
         <div>
           <p className="mb-2 text-sm font-semibold text-content-primary">خدمة العملاء</p>
           <ul className="flex flex-col gap-1 text-sm text-content-secondary">
-            <li><Link href="/p/shipping" className="hover:text-brand-600">التوصيل</Link></li>
-            <li><Link href="/p/returns" className="hover:text-brand-600">الاستبدال والاسترجاع</Link></li>
-            <li><Link href="/p/contact" className="hover:text-brand-600">اتصل بنا</Link></li>
-            <li><Link href="/p/faq" className="hover:text-brand-600">الأسئلة الشائعة</Link></li>
+            {footerOne.length === 0 ? (
+              <li><Link href="/p/shipping" className="hover:text-brand-600">التوصيل</Link></li>
+            ) : (
+              footerOne.map((item) => (
+                <li key={item.id}>
+                  <a href={menuHref(item)} className="hover:text-brand-600">{item.labelAr}</a>
+                </li>
+              ))
+            )}
+          </ul>
+        </div>
+
+        <div>
+          <p className="mb-2 text-sm font-semibold text-content-primary">روابط</p>
+          <ul className="flex flex-col gap-1 text-sm text-content-secondary">
+            {footerTwo.map((item) => (
+              <li key={item.id}>
+                <a href={menuHref(item)} className="hover:text-brand-600">{item.labelAr}</a>
+              </li>
+            ))}
           </ul>
         </div>
 
