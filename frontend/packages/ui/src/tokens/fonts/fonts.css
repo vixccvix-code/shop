@@ -1,0 +1,127 @@
+/*
+ * 11 §5.4: the three Arabic families 11 §2 allows, self-hosted as woff2 with an Arabic and a Latin
+ * subset each. They are Cairo, IBM Plex Sans Arabic and Tajawal, all under the SIL Open Font License
+ * 1.1, taken from Google Fonts' distribution of those families. Each file is under the 60KB budget.
+ *
+ * The fallback faces carry a size-adjust so the swap does not shift layout, which is what keeps CLS
+ * under 0.1 when a family is still loading.
+ */
+
+@font-face {
+  font-family: 'Cairo';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./cairo-arabic-400.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+@font-face {
+  font-family: 'Cairo';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./cairo-arabic-700.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+@font-face {
+  font-family: 'Cairo';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./cairo-latin-400.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./ibm-plex-sans-arabic-arabic-400.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./ibm-plex-sans-arabic-arabic-700.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans Arabic';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./ibm-plex-sans-arabic-latin-400.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+
+@font-face {
+  font-family: 'Tajawal';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./tajawal-arabic-400.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+@font-face {
+  font-family: 'Tajawal';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('./tajawal-arabic-700.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFC;
+}
+
+@font-face {
+  font-family: 'Tajawal';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./tajawal-latin-400.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+2000-206F;
+}
+
+/* Fallbacks with a matching size-adjust, so a swap does not move the layout. */
+@font-face {
+  font-family: 'Cairo Fallback';
+  src: local('Segoe UI'), local('Tahoma'), local('Arial');
+  size-adjust: 105%;
+  ascent-override: 92%;
+  descent-override: 24%;
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans Arabic Fallback';
+  src: local('Segoe UI'), local('Tahoma'), local('Arial');
+  size-adjust: 102%;
+  ascent-override: 95%;
+  descent-override: 24%;
+}
+
+@font-face {
+  font-family: 'Tajawal Fallback';
+  src: local('Segoe UI'), local('Tahoma'), local('Arial');
+  size-adjust: 108%;
+  ascent-override: 90%;
+  descent-override: 22%;
+}
+
+/* The class the server puts on <html> for the family the admin chose (11 §5.1). */
+.font-cairo {
+  --font-arabic: 'Cairo', 'Cairo Fallback', system-ui, 'Segoe UI', Tahoma, sans-serif;
+}
+
+.font-ibm-plex-sans-arabic {
+  --font-arabic: 'IBM Plex Sans Arabic', 'IBM Plex Sans Arabic Fallback', system-ui, 'Segoe UI', Tahoma, sans-serif;
+}
+
+.font-tajawal {
+  --font-arabic: 'Tajawal', 'Tajawal Fallback', system-ui, 'Segoe UI', Tahoma, sans-serif;
+}

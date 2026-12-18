@@ -22,5 +22,6 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!api/session|api/admin|_next/static|_next/image|favicon.ico).*)']
+  // fonts and the theme stylesheet are public assets: they must load before a session exists.
+  matcher: ['/((?!api/session|api/admin|fonts|_next/static|_next/image|favicon.ico).*)']
 };

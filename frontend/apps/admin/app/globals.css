@@ -1,3 +1,6 @@
+/* 11 §5.4: the self-hosted Arabic families, served from public/fonts. */
+@import url('/fonts/fonts.css');
+
 @import '@shop/ui/tokens.css';
 
 @tailwind base;

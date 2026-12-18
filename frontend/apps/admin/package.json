@@ -3,12 +3,13 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 3001",
-    "build": "next build",
+    "dev": "node scripts/sync-fonts.mjs && next dev -p 3001",
+    "build": "node scripts/sync-fonts.mjs && next build",
     "start": "next start -p 3001",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "echo \"admin app: covered by its build and the API integration tests\" && exit 0"
+    "test": "echo \"admin app: covered by its build and the API integration tests\" && exit 0",
+    "sync:fonts": "node scripts/sync-fonts.mjs"
   },
   "dependencies": {
     "@shop/api-client": "workspace:*",
