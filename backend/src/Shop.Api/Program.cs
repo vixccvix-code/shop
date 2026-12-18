@@ -91,6 +91,8 @@ if (!string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("Defaul
     builder.Services.AddHealthChecks().AddCheck<DatabaseHealthCheck>("db", tags: ["ready"]);
 }
 
+builder.Services.AddHealthChecks().AddCheck<StorageHealthCheck>("storage", tags: ["ready"]);
+
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
@@ -149,6 +151,9 @@ if (!app.Environment.IsDevelopment())
 
 app.UseAuthentication();
 app.UseAuthorization();
+// Uploaded images are served from wwwroot (06 §3 allows wwwroot as the storage target).
+app.UseStaticFiles();
+
 app.MapControllers();
 app.MapHealthChecks("/health");
 

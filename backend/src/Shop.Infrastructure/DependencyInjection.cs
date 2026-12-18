@@ -7,6 +7,7 @@ using Shop.Domain.Catalog;
 using Shop.Domain.Inventory;
 using Shop.Infrastructure.Identity;
 using Shop.Infrastructure.Persistence;
+using Shop.Infrastructure.Storage;
 
 namespace Shop.Infrastructure;
 
@@ -25,6 +26,13 @@ public static class DependencyInjection
             .UseSnakeCaseNamingConvention());
 
         services.AddScoped<IProductRepository, ProductRepository>();
+
+        // T103: uploads. The local implementation stands in for MinIO/S3 behind IFileStorage (06 §3).
+        services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.SectionName));
+        services.AddSingleton<LocalFileStorage>();
+        services.AddSingleton<IFileStorage>(provider => provider.GetRequiredService<LocalFileStorage>());
+        services.AddSingleton<IFileStorageHealth>(provider => provider.GetRequiredService<LocalFileStorage>());
+        services.AddSingleton<IImageProcessor, SkiaSharpImageProcessor>();
 
         services
             .AddIdentityCore<AppUser>(options =>

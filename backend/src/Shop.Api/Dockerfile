@@ -23,5 +23,8 @@ COPY --from=build /app .
 ENV ASPNETCORE_URLS=http://+:8080
 EXPOSE 8080
 
+# SkiaSharp's native libSkiaSharp.so ships through SkiaSharp.NativeAssets.Linux.NoDependencies,
+# so the runtime image needs no extra apt packages for image uploads (T103).
+
 # Migrations are applied as a separate deploy step, not at startup (06 §5).
 ENTRYPOINT ["dotnet", "Shop.Api.dll"]
