@@ -72,6 +72,21 @@ services:
     depends_on:
       db:
         condition: service_healthy
+  storefront:
+    build:
+      context: .
+      dockerfile: frontend/apps/storefront/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${STOREFRONT_PUBLIC_API_URL:-http://localhost:5080}
+    container_name: shop-storefront
+    restart: unless-stopped
+    environment:
+      API_INTERNAL_URL: http://api:8080
+      Storefront__BaseUrl: http://storefront:3000
+    ports:
+    - ${STOREFRONT_PORT:-3000}:3000
+    depends_on:
+    - api
   admin:
     build:
       context: .
