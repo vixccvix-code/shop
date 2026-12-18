@@ -195,7 +195,8 @@ public sealed class ProductRepository(ShopDbContext database) : IProductReposito
 
             if (normalized.Length > 0)
             {
-                // Plain LIKE until T207: this PostgreSQL build has no pg_trgm, so no trigram index.
+                // BR-6: the term and the stored text are normalised the same way, and the LIKE is backed
+                // by the trigram index the AddTrigramSearch migration creates (07 line 175).
                 products = products.Where(product => product.SearchText.Contains(normalized));
             }
         }
