@@ -22,9 +22,11 @@ export function PriceTag({ price, salePrice, discountPercent, className }: { pri
   const onSale = salePrice < price;
 
   return (
-    <div className={cn('flex flex-wrap items-center gap-1.5', className)}>
+    // One row at every width: the carousel card is narrower than the listing card, and letting the price
+    // wrap put the discount badge on a line of its own, which reads as a different card.
+    <div className={cn('flex flex-nowrap items-center gap-1 overflow-hidden whitespace-nowrap', className)}>
       <span className="text-sm font-bold text-danger-600">{formatMoney(salePrice)}</span>
-      {onSale ? <span className="text-xs text-content-muted line-through">{formatMoney(price)}</span> : null}
+      {onSale ? <span className="hidden text-[11px] text-content-muted line-through sm:inline">{formatMoney(price)}</span> : null}
       {onSale && discountPercent > 0 ? <DiscountBadge percent={discountPercent} /> : null}
     </div>
   );
@@ -32,7 +34,7 @@ export function PriceTag({ price, salePrice, discountPercent, className }: { pri
 
 export function DiscountBadge({ percent }: { percent: number }) {
   return (
-    <span className="rounded-sm bg-success-50 px-1 text-[11px] font-semibold text-success-600">
+    <span className="shrink-0 rounded-sm bg-success-50 px-1 text-[11px] font-semibold text-success-600">
       -{percent}%
     </span>
   );

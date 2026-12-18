@@ -78,7 +78,7 @@ public sealed class UpdateStoreIdentityCommandHandler(
 
         // 11 §5.3: the cache goes and the storefront is told to revalidate, so the change shows in ≤60s.
         cache.Invalidate();
-        await revalidator.RevalidateSettingsAsync(cancellationToken);
+        await revalidator.RevalidateAsync(["settings"], cancellationToken);
 
         var identity = await store.GetAsync(cancellationToken);
 

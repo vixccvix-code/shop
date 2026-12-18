@@ -200,7 +200,7 @@ public sealed class PublishHomeCommandHandler(ISettingsCache cache, IStorefrontR
     public async Task<bool> Handle(PublishHomeCommand request, CancellationToken cancellationToken)
     {
         cache.Invalidate();
-        await revalidator.RevalidateSettingsAsync(cancellationToken);
+        await revalidator.RevalidateAsync(["home"], cancellationToken);
 
         return true;
     }

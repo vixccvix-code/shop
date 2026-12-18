@@ -124,7 +124,7 @@ public sealed class UploadStoreImageCommandHandler(
             cancellationToken);
 
         cache.Invalidate();
-        await revalidator.RevalidateSettingsAsync(cancellationToken);
+        await revalidator.RevalidateAsync(["settings"], cancellationToken);
 
         return UploadStoreImageResult.Saved(mainUrl!, squareUrl);
     }
@@ -158,7 +158,7 @@ public sealed class RemoveStoreLogoCommandHandler(
             cancellationToken);
 
         cache.Invalidate();
-        await revalidator.RevalidateSettingsAsync(cancellationToken);
+        await revalidator.RevalidateAsync(["settings"], cancellationToken);
 
         return true;
     }

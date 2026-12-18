@@ -60,7 +60,7 @@ export function HeroSlider({ banners, autoplayMs }: { banners: HomeBanner[]; aut
             <a
               key={banner.id}
               href={banner.linkTarget ?? '#'}
-              className="relative flex aspect-[3/1] w-full shrink-0 items-center overflow-hidden rounded-xl"
+              className="relative flex aspect-[4/3] w-full shrink-0 items-center overflow-hidden rounded-xl md:aspect-[3/1]"
               style={{ background: TOKEN_BACKGROUND[banner.bgToken] ?? TOKEN_BACKGROUND.brand_soft }}
             >
               {banner.badgeTextAr ? (
@@ -72,7 +72,7 @@ export function HeroSlider({ banners, autoplayMs }: { banners: HomeBanner[]; aut
                 </span>
               ) : null}
 
-              <div className="relative z-10 flex w-1/2 flex-col gap-2 p-6 md:p-10">
+              <div className="relative z-10 flex w-full flex-col gap-2 p-6 md:w-1/2 md:p-10">
                 <h2 className="text-xl font-bold text-content-primary md:text-3xl">{banner.titleAr}</h2>
                 {banner.subtitleAr ? <p className="text-sm text-content-secondary md:text-base">{banner.subtitleAr}</p> : null}
                 {banner.buttonTextAr ? (

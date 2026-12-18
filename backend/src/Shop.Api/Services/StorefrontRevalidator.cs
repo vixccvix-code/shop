@@ -15,14 +15,14 @@ public sealed class StorefrontRevalidator(
     IConfiguration configuration,
     ILogger<StorefrontRevalidator> logger) : IStorefrontRevalidator
 {
-    public async Task RevalidateSettingsAsync(CancellationToken cancellationToken)
+    public async Task RevalidateAsync(IReadOnlyList<string> tags, CancellationToken cancellationToken)
     {
         var baseUrl = configuration["Storefront:BaseUrl"];
         var secret = configuration["Storefront:RevalidateSecret"];
 
         if (string.IsNullOrWhiteSpace(baseUrl))
         {
-            logger.LogInformation("No storefront configured, so the settings revalidation was skipped.");
+            logger.LogInformation("No storefront configured, so the revalidation was skipped.");
             return;
         }
 
@@ -31,13 +31,13 @@ public sealed class StorefrontRevalidator(
             var client = httpClientFactory.CreateClient(nameof(StorefrontRevalidator));
             await client.PostAsJsonAsync(
                 $"{baseUrl.TrimEnd('/')}/internal/revalidate",
-                new { tags = new[] { "settings" }, secret },
+                new { tags, secret },
                 cancellationToken);
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
         {
             // The save already happened; a storefront that is down must not turn it into a failure.
-            logger.LogWarning(exception, "The storefront did not accept the settings revalidation.");
+            logger.LogWarning(exception, "The storefront did not accept the revalidation.");
         }
     }
 }
