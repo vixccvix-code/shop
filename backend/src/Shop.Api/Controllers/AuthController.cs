@@ -7,6 +7,7 @@ using Shop.Application.Auth;
 using Shop.Application.Auth.Login;
 using Shop.Application.Auth.Logout;
 using Shop.Application.Auth.Refresh;
+using Shop.Application.Auth.Password;
 using Shop.Application.Auth.Register;
 using Shop.Infrastructure.Identity;
 
@@ -72,6 +73,34 @@ public sealed class AuthController(ISender sender, IOptions<JwtOptions> jwtOptio
 
         SetRefreshCookie(result);
         return Ok(Body(result));
+    }
+
+    public sealed record ForgotPasswordRequest(string Email);
+
+    /// <summary>08's /auth/forgot-password: always the same answer, whatever the email.</summary>
+    [HttpPost("forgot-password")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request, CancellationToken cancellationToken)
+    {
+        await sender.Send(new ForgotPasswordCommand(request.Email), cancellationToken);
+
+        return Accepted();
+    }
+
+    public sealed record ResetPasswordRequest(string Email, string Token, string NewPassword);
+
+    [HttpPost("reset-password")]
+    [AllowAnonymous]
+    public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request, CancellationToken cancellationToken)
+    {
+        var reset = await sender.Send(new ResetPasswordCommand(request.Email, request.Token, request.NewPassword), cancellationToken);
+
+        return reset
+            ? NoContent()
+            : Problem(
+                statusCode: StatusCodes.Status400BadRequest,
+                title: "That reset link is not valid.",
+                extensions: new Dictionary<string, object?> { ["code"] = "auth.reset_invalid" });
     }
 
     [HttpPost("refresh")]

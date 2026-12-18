@@ -139,6 +139,7 @@ builder.Services.AddSingleton<Shop.Application.Common.Interfaces.IStorefrontReva
 // T408: the optional new-order notification. The log-only implementation is the default; a real provider
 // replaces this registration and nothing else.
 builder.Services.AddScoped<Shop.Application.Common.Interfaces.INewOrderNotifier, Shop.Api.Services.LoggingNewOrderNotifier>();
+builder.Services.AddScoped<Shop.Application.Common.Interfaces.IAccountNotifier, Shop.Api.Services.LoggingAccountNotifier>();
 builder.Services.AddInfrastructure(builder.Configuration);
 
 // T005: JWT bearer authentication (01 §2: access token 15 minutes) and one policy per permission.

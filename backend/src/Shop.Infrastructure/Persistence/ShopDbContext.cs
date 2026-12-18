@@ -56,6 +56,8 @@ public sealed class ShopDbContext(DbContextOptions<ShopDbContext> options)
 
     public DbSet<CustomerAddress> CustomerAddresses => Set<CustomerAddress>();
 
+    public DbSet<Shop.Infrastructure.Identity.PasswordResetToken> PasswordResetTokens => Set<Shop.Infrastructure.Identity.PasswordResetToken>();
+
     public DbSet<WishlistEntry> Wishlist => Set<WishlistEntry>();
 
     protected override void OnModelCreating(ModelBuilder builder)

@@ -51,6 +51,66 @@ public sealed class IdentityService(
         return created.Succeeded ? await DescribeAsync(user, cancellationToken) : null;
     }
 
+    public async Task<string?> CreatePasswordResetTokenAsync(string email, CancellationToken cancellationToken)
+    {
+        var user = await userManager.FindByEmailAsync(email);
+
+        if (user is null)
+        {
+            return null;
+        }
+
+        var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).Replace('+', '-').Replace('/', '_').TrimEnd('=');
+
+        dbContext.Set<PasswordResetToken>().Add(new PasswordResetToken
+        {
+            Id = Guid.NewGuid(),
+            UserId = user.Id,
+            TokenHash = Hash(token),
+            ExpiresAt = DateTimeOffset.UtcNow.AddHours(2),
+            CreatedAt = DateTimeOffset.UtcNow
+        });
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return token;
+    }
+
+    public async Task<bool> ResetPasswordAsync(string email, string token, string newPassword, CancellationToken cancellationToken)
+    {
+        var user = await userManager.FindByEmailAsync(email);
+
+        if (user is null)
+        {
+            return false;
+        }
+
+        var hash = Hash(token);
+        var stored = await dbContext.Set<PasswordResetToken>()
+            .FirstOrDefaultAsync(entry => entry.UserId == user.Id && entry.TokenHash == hash && entry.UsedAt == null, cancellationToken);
+
+        if (stored is null || stored.ExpiresAt < DateTimeOffset.UtcNow)
+        {
+            return false;
+        }
+
+        // The token in the link is ours, so the password is replaced directly rather than through Identity's
+        // own token provider — which lives in the ASP.NET shared framework and is not part of this library.
+        var removed = await userManager.RemovePasswordAsync(user);
+        var added = removed.Succeeded ? await userManager.AddPasswordAsync(user, newPassword) : removed;
+
+        if (!added.Succeeded)
+        {
+            return false;
+        }
+
+        // Single use: the same link cannot be replayed.
+        stored.UsedAt = DateTimeOffset.UtcNow;
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return true;
+    }
+
     public async Task<AuthTokens> IssueTokensAsync(AuthenticatedUser user, CancellationToken cancellationToken)
     {
         var accessExpiresAt = DateTimeOffset.UtcNow.AddMinutes(_jwt.AccessTokenMinutes);

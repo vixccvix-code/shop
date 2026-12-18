@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Shop.Infrastructure.Persistence;
 
 namespace Shop.Api.IntegrationTests;
@@ -90,6 +91,57 @@ public sealed class AccountTests : IClassFixture<ShopApiFactory>, IAsyncLifetime
 
         await using var database = NewContext();
         await database.Users.Where(user => user.Email == email).ExecuteDeleteAsync();
+    }
+
+    [Fact]
+    public async Task A_password_reset_changes_the_password_and_an_unknown_email_looks_the_same()
+    {
+        var email = $"reset-{Guid.NewGuid():N}@shop.local";
+        var client = _factory.CreateClient();
+
+        await client.PostAsJsonAsync("/api/v1/auth/register", new { name = "عميل", email, password = "Original-Passw0rd!" });
+
+        try
+        {
+            // Both answers are 202: the shop does not tell a caller which emails have accounts.
+            var known = await client.PostAsJsonAsync("/api/v1/auth/forgot-password", new { email });
+            var unknown = await client.PostAsJsonAsync("/api/v1/auth/forgot-password", new { email = $"nobody-{Guid.NewGuid():N}@shop.local" });
+
+            Assert.Equal(HttpStatusCode.Accepted, known.StatusCode);
+            Assert.Equal(HttpStatusCode.Accepted, unknown.StatusCode);
+
+            // The token comes from the notifier, which is where a real provider would have put it in a link.
+            var token = await TokenForAsync(email);
+            Assert.False(string.IsNullOrWhiteSpace(token));
+
+            var reset = await client.PostAsJsonAsync("/api/v1/auth/reset-password", new { email, token, newPassword = "Changed-Passw0rd!" });
+            Assert.Equal(HttpStatusCode.NoContent, reset.StatusCode);
+
+            // The new password works and the old one does not.
+            var withNew = await client.PostAsJsonAsync("/api/v1/auth/login", new { email, password = "Changed-Passw0rd!" });
+            var withOld = await client.PostAsJsonAsync("/api/v1/auth/login", new { email, password = "Original-Passw0rd!" });
+
+            Assert.Equal(HttpStatusCode.OK, withNew.StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, withOld.StatusCode);
+
+            // A bad token is refused rather than silently ignored.
+            var bad = await client.PostAsJsonAsync("/api/v1/auth/reset-password", new { email, token = "not-a-token", newPassword = "Another-Passw0rd!" });
+            Assert.Equal(HttpStatusCode.BadRequest, bad.StatusCode);
+        }
+        finally
+        {
+            await using var database = NewContext();
+            await database.Users.Where(user => user.Email == email).ExecuteDeleteAsync();
+        }
+    }
+
+    /// <summary>Asks the identity service directly for a reset token, which is what the notifier would carry.</summary>
+    private async Task<string?> TokenForAsync(string email)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var identity = scope.ServiceProvider.GetRequiredService<Shop.Application.Common.Interfaces.IIdentityService>();
+
+        return await identity.CreatePasswordResetTokenAsync(email, CancellationToken.None);
     }
 
     [Fact]
