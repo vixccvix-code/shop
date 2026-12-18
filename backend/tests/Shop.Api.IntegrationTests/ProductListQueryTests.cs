@@ -55,7 +55,7 @@ public sealed class ProductListQueryTests : IAsyncLifetime
         await using var database = NewContext();
 
         database.Products.AddRange(
-            NewProduct($"{_token} تي شيرت قطن", 100m, 35m, 10, ProductStatus.Published, minutesAgo: 30),
+            NewProduct($"{_token} تي شيرت قطن ١٢٣٤٥٦٧٨٩", 100m, 35m, 10, ProductStatus.Published, minutesAgo: 30),
             NewProduct($"{_token} بنطلون جينز", 50m, null, 0, ProductStatus.Draft, minutesAgo: 20),
             NewProduct($"{_token} جاكيت شتوي", 200m, null, 5, ProductStatus.Draft, minutesAgo: 10));
 
@@ -73,7 +73,9 @@ public sealed class ProductListQueryTests : IAsyncLifetime
     [Fact]
     public async Task A_search_term_matches_the_normalized_search_text()
     {
-        var page = await Handler().Handle(new ProductListQuery(Q: "قطن"), CancellationToken.None);
+        // The stored name carries Arabic-Indic digits, so searching the Latin digits only matches if
+        // the query was normalized the same way the stored text was.
+        var page = await Handler().Handle(new ProductListQuery(Q: "123456789"), CancellationToken.None);
 
         Assert.Equal(1, page.Total);
         Assert.Contains("تي شيرت", page.Items[0].NameAr);

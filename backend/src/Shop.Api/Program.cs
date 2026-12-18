@@ -42,7 +42,12 @@ builder.Services.AddApiVersioning(options =>
     options.SubstituteApiVersionInUrl = true;
 });
 
-builder.Services.AddControllers();
+// 08 writes enums as lowercase strings ("status":"published", "type":"percent"), and 07's Postgres
+// enums are lowercase too, so the wire format is camelCase strings rather than numbers.
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+        options.JsonSerializerOptions.Converters.Add(
+            new System.Text.Json.Serialization.JsonStringEnumConverter(System.Text.Json.JsonNamingPolicy.CamelCase)));
 
 // Swagger is the source of truth for the API contract (01 §2), served at /swagger/v1/swagger.json.
 builder.Services.AddEndpointsApiExplorer();

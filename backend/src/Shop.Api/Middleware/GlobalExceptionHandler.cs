@@ -12,6 +12,28 @@ public sealed class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logge
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
+        // A validator rejecting input is the client's mistake, not a server failure: 400 with the
+        // field errors, in the same problem+json shape (06 §3: validation is the first behaviour).
+        if (exception is FluentValidation.ValidationException validation)
+        {
+            var invalid = new ProblemDetails
+            {
+                Type = "https://httpstatuses.io/400",
+                Title = "The request is not valid.",
+                Status = StatusCodes.Status400BadRequest,
+                Instance = httpContext.Request.Path
+            };
+
+            invalid.Extensions["code"] = "validation.failed";
+            invalid.Extensions["errors"] = validation.Errors
+                .GroupBy(failure => failure.PropertyName)
+                .ToDictionary(group => group.Key, group => group.Select(failure => failure.ErrorMessage).ToArray());
+
+            httpContext.Response.StatusCode = invalid.Status.Value;
+            await httpContext.Response.WriteAsJsonAsync(invalid, options: null, contentType: "application/problem+json", cancellationToken);
+            return true;
+        }
+
         logger.LogError(exception, "Unhandled exception for {Method} {Path}", httpContext.Request.Method, httpContext.Request.Path);
 
         var problem = new ProblemDetails
