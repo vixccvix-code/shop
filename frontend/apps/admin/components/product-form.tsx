@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { Badge, Button, Card, CardTitle, Input, Switch, formatMoney } from '@shop/ui';
 import type { BrandRow, CategoryNode } from '@/lib/api';
 import { ImageUploader } from './image-uploader';
+import { RichTextEditor } from './rich-text-editor';
 
 export type SpecificationRow = { labelAr: string; valueAr: string; labelEn: string; valueEn: string };
 
@@ -176,6 +177,7 @@ export function ProductForm({
   };
 
   const categoryOptions = flatten(categories);
+  const storefrontUrl = process.env.NEXT_PUBLIC_STOREFRONT_URL;
   const inputClass = 'h-9';
 
   return (
@@ -219,14 +221,10 @@ export function ProductForm({
                 وصف مختصر
                 <Input className={inputClass} value={values.shortDescAr} onChange={(event) => set('shortDescAr', event.target.value)} />
               </label>
-              <label className="flex flex-col gap-1 text-xs text-content-secondary sm:col-span-2">
+              <div className="flex flex-col gap-1 text-xs text-content-secondary sm:col-span-2">
                 الوصف
-                <textarea
-                  className="min-h-[8rem] rounded-md border border-border bg-surface p-2 text-sm"
-                  value={values.descriptionAr}
-                  onChange={(event) => set('descriptionAr', event.target.value)}
-                />
-              </label>
+                <RichTextEditor value={values.descriptionAr} onChange={(html) => set('descriptionAr', html)} />
+              </div>
             </div>
           </Card>
 
@@ -451,6 +449,24 @@ export function ProductForm({
                 </label>
               ))}
             </div>
+          </Card>
+
+          <Card className="p-4">
+            <CardTitle className="mb-3">المعاينة</CardTitle>
+            {storefrontUrl && values.slug ? (
+              <a
+                href={`${storefrontUrl.replace(/\/$/, '')}/products/${values.slug}`}
+                target="_blank"
+                rel="noreferrer"
+                className="text-sm text-brand-600 hover:underline"
+              >
+                معاينة في المتجر ↗
+              </a>
+            ) : (
+              <p className="text-sm text-content-muted">
+                المتجر لم يُبنَ بعد، والرابط يظهر هنا بمجرد ضبط NEXT_PUBLIC_STOREFRONT_URL.
+              </p>
+            )}
           </Card>
 
           {mode === 'create' ? (

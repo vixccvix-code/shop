@@ -117,7 +117,6 @@ export function ImageUploader({ productId, images }: { productId: string; images
               }}
               className="relative rounded-md border border-border bg-page p-1"
             >
-              {/* eslint-disable-next-line */}
               <img src={image.thumbUrl ?? image.url} alt="" className="h-20 w-full rounded-sm object-cover" />
               <div className="mt-1 flex items-center justify-between">
                 <button
