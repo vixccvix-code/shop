@@ -180,6 +180,52 @@ public sealed class ProductImageUploadTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Reordering_and_setting_the_main_image_are_persisted()
+    {
+        var first = await UploadAsync(Png(900, 900));
+        var second = await UploadAsync(Png(900, 900));
+
+        await using var database = NewContext();
+        var repository = new ProductRepository(database);
+
+        var reordered = await new ReorderProductImagesCommandHandler(repository).Handle(
+            new ReorderProductImagesCommand(_productId, [second.ImageId!.Value, first.ImageId!.Value]),
+            CancellationToken.None);
+
+        Assert.True(reordered);
+
+        var mainSet = await new SetMainProductImageCommandHandler(repository).Handle(
+            new SetMainProductImageCommand(_productId, second.ImageId!.Value),
+            CancellationToken.None);
+
+        Assert.True(mainSet);
+
+        await using var check = NewContext();
+        var images = await check.ProductImages.Where(row => row.ProductId == _productId).OrderBy(row => row.SortOrder).ToListAsync();
+
+        Assert.Equal(second.ImageId, images[0].Id);
+        Assert.Equal(0, images[0].SortOrder);
+        Assert.True(images[0].IsMain);
+        // Exactly one main image survives the move.
+        Assert.Single(images.Where(row => row.IsMain));
+    }
+
+    [Fact]
+    public async Task A_reorder_that_names_another_products_image_is_refused()
+    {
+        var image = await UploadAsync(Png(600, 600));
+
+        await using var database = NewContext();
+        var handler = new ReorderProductImagesCommandHandler(new ProductRepository(database));
+
+        var result = await handler.Handle(
+            new ReorderProductImagesCommand(_productId, [image.ImageId!.Value, Guid.NewGuid()]),
+            CancellationToken.None);
+
+        Assert.False(result);
+    }
+
+    [Fact]
     public async Task A_non_image_is_refused_and_leaves_nothing_behind()
     {
         var result = await UploadAsync("not a photo"u8.ToArray());

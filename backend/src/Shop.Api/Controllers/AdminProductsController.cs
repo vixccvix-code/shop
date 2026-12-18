@@ -129,6 +129,24 @@ public sealed class AdminProductsController(ISender sender) : ControllerBase
         return StatusCode(StatusCodes.Status201Created, new { id = result.ImageId, url = result.Url, thumbUrl = result.ThumbUrl });
     }
 
+    [HttpPut("{id:guid}/images/order")]
+    [Authorize(Policy = Write)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> ReorderImages(Guid id, [FromBody] ReorderImagesRequest request, CancellationToken cancellationToken) =>
+        await sender.Send(new ReorderProductImagesCommand(id, request.ImageIds), cancellationToken)
+            ? NoContent()
+            : BadRequestProblem("image.order_invalid");
+
+    [HttpPut("{id:guid}/images/{imageId:guid}/main")]
+    [Authorize(Policy = Write)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> SetMainImage(Guid id, Guid imageId, CancellationToken cancellationToken) =>
+        await sender.Send(new SetMainProductImageCommand(id, imageId), cancellationToken)
+            ? NoContent()
+            : NotFoundProblem("image.not_found");
+
+    public sealed record ReorderImagesRequest(IReadOnlyList<Guid> ImageIds);
+
     [HttpDelete("{id:guid}/images/{imageId:guid}")]
     [Authorize(Policy = Write)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

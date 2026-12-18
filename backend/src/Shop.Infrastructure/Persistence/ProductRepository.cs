@@ -156,6 +156,12 @@ public sealed class ProductRepository(ShopDbContext database) : IProductReposito
         return Task.CompletedTask;
     }
 
+    public async Task<IReadOnlyList<ProductImage>> ImagesAsync(Guid productId, CancellationToken cancellationToken) =>
+        await database.ProductImages
+            .Where(image => image.ProductId == productId)
+            .OrderBy(image => image.SortOrder)
+            .ToListAsync(cancellationToken);
+
     public void RemoveImage(ProductImage image) => database.ProductImages.Remove(image);
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => database.SaveChangesAsync(cancellationToken);

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Badge, Button, Card, CardTitle, Input, Switch, formatMoney } from '@shop/ui';
 import type { BrandRow, CategoryNode } from '@/lib/api';
+import { ImageUploader } from './image-uploader';
 
 export type SpecificationRow = { labelAr: string; valueAr: string; labelEn: string; valueEn: string };
 
@@ -89,7 +90,6 @@ export function ProductForm({
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [uploading, setUploading] = useState(false);
 
   const set = <K extends keyof ProductFormValues>(key: K, value: ProductFormValues[K]) => {
     setValues((current) => ({ ...current, [key]: value }));
@@ -172,21 +172,6 @@ export function ProductForm({
     setDirty(false);
     setBusy(false);
     router.push('/products');
-    router.refresh();
-  };
-
-  const upload = async (files: FileList | null) => {
-    if (!files || files.length === 0 || !productId) return;
-
-    setUploading(true);
-
-    for (const file of Array.from(files)) {
-      const form = new FormData();
-      form.append('file', file);
-      await fetch(`/api/admin/products/${productId}/images`, { method: 'POST', body: form }).catch(() => null);
-    }
-
-    setUploading(false);
     router.refresh();
   };
 
@@ -468,34 +453,14 @@ export function ProductForm({
             </div>
           </Card>
 
-          <Card className="p-4">
-            <CardTitle className="mb-3">الصور</CardTitle>
-            {mode === 'create' ? (
+          {mode === 'create' ? (
+            <Card className="p-4">
+              <CardTitle className="mb-3">الصور</CardTitle>
               <p className="text-sm text-content-muted">احفظ المنتج أولاً ثم ارفع صوره.</p>
-            ) : (
-              <>
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  disabled={uploading}
-                  onChange={(event) => upload(event.target.files)}
-                  className="mb-2 block w-full text-sm"
-                />
-                {uploading ? <p className="text-sm text-content-muted">جارٍ الرفع…</p> : null}
-                <div className="grid grid-cols-3 gap-2">
-                  {images.map((image) => (
-                    <img
-                      key={image.id}
-                      src={image.thumbUrl ?? image.url}
-                      alt=""
-                      className="h-16 w-full rounded-sm border border-border object-cover"
-                    />
-                  ))}
-                </div>
-              </>
-            )}
-          </Card>
+            </Card>
+          ) : (
+            <ImageUploader productId={productId!} images={images} />
+          )}
         </div>
       </div>
 

@@ -57,6 +57,9 @@ internal sealed class FakeProductRepository : IProductRepository
         return Task.CompletedTask;
     }
 
+    public Task<IReadOnlyList<ProductImage>> ImagesAsync(Guid productId, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<ProductImage>>(_images.Where(image => image.ProductId == productId).OrderBy(image => image.SortOrder).ToList());
+
     public void RemoveImage(ProductImage image) => _images.Remove(image);
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => Task.CompletedTask;

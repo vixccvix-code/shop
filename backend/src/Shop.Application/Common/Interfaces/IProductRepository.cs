@@ -27,6 +27,8 @@ public interface IProductRepository
 
     Task AddImageAsync(ProductImage image, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<ProductImage>> ImagesAsync(Guid productId, CancellationToken cancellationToken);
+
     void RemoveImage(ProductImage image);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);
