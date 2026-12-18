@@ -110,6 +110,44 @@ public sealed class StaticPagesTests : IClassFixture<ShopApiFactory>, IAsyncLife
     }
 
     [Fact]
+    public async Task The_contact_block_is_saved_and_read_back()
+    {
+        var client = await AdminApiClient.CreateAsync(_factory);
+
+        var saved = await client.PutAsJsonAsync("/api/v1/admin/settings/contact", new
+        {
+            phone = "01000000000",
+            whatsApp = "01100000000",
+            email = "hello@shop.local",
+            address = "القاهرة، مدينة نصر",
+            workingHours = "من ١٠ صباحًا إلى ١٠ مساءً"
+        });
+
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+
+        var read = await (await client.GetAsync("/api/v1/admin/settings/contact")).Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Equal("01000000000", read.GetProperty("phone").GetString());
+        Assert.Equal("hello@shop.local", read.GetProperty("email").GetString());
+
+        // A blank field is stored as absent rather than as an empty string the footer would render as a gap.
+        var cleared = await client.PutAsJsonAsync("/api/v1/admin/settings/contact", new
+        {
+            phone = "  ",
+            whatsApp = (string?)null,
+            email = (string?)null,
+            address = (string?)null,
+            workingHours = (string?)null
+        });
+
+        var after = (await cleared.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("phone").GetString();
+        Assert.Null(after);
+
+        await using var database = NewContext();
+        await database.StoreSettings.Where(setting => setting.Key == "contact").ExecuteDeleteAsync();
+    }
+
+    [Fact]
     public async Task An_empty_contact_message_is_refused()
     {
         var response = await _factory.CreateClient().PostAsJsonAsync("/api/v1/contact", new { name = "", phone = (string?)null, email = (string?)null, message = "" });

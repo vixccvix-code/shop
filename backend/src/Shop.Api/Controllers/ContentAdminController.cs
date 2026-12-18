@@ -64,6 +64,18 @@ public sealed class ContentAdminController(ISender sender) : ControllerBase
     public async Task<IActionResult> MarkRead(Guid id, CancellationToken cancellationToken) =>
         await sender.Send(new MarkContactMessageReadCommand(id), cancellationToken) ? NoContent() : NotFound();
 
+    [HttpGet("admin/settings/contact")]
+    [Authorize(Policy = "settings.write")]
+    public async Task<ActionResult<Shop.Application.Settings.ContactSettings>> Contact(CancellationToken cancellationToken) =>
+        Ok(await sender.Send(new Shop.Application.Settings.GetContactSettingsQuery(), cancellationToken));
+
+    [HttpPut("admin/settings/contact")]
+    [Authorize(Policy = "settings.write")]
+    public async Task<ActionResult<Shop.Application.Settings.ContactSettings>> SaveContact(
+        [FromBody] Shop.Application.Settings.ContactSettings contact,
+        CancellationToken cancellationToken) =>
+        Ok(await sender.Send(new Shop.Application.Settings.UpdateContactSettingsCommand(contact), cancellationToken));
+
     /// <summary>08 line 22: the shop's contact form, open to anyone and rate limited like the order endpoint.</summary>
     [HttpPost("contact")]
     [AllowAnonymous]
