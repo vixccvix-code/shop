@@ -25,3 +25,11 @@ export type { TabItem, TabsProps } from './primitives/tabs';
 export { Toast } from './primitives/toast';
 export type { ToastProps } from './primitives/toast';
 export { Skeleton } from './primitives/skeleton';
+
+export { DataTable } from './patterns/data-table';
+export type {
+  DataTableColumn,
+  DataTablePagination,
+  DataTableProps,
+  SortDirection
+} from './patterns/data-table';
