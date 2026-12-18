@@ -155,6 +155,38 @@ public sealed class AdminOrderStatusTests : IClassFixture<ShopApiFactory>, IAsyn
     }
 
     [Fact]
+    public async Task An_order_moves_through_every_allowed_transition_in_one_sequence()
+    {
+        var client = await AdminApiClient.CreateAsync(_factory);
+        var moves = new[] { "confirmed", "processing", "out_for_delivery", "delivered", "returned" };
+
+        foreach (var status in moves)
+        {
+            var moved = await client.PostAsJsonAsync($"/api/v1/admin/orders/{_orderId}/status", new { status, note = (string?)null });
+            Assert.Equal(HttpStatusCode.OK, moved.StatusCode);
+
+            var body = await moved.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal(status, body.GetProperty("status").GetString());
+        }
+
+        // Every move has to leave a row of its own: one created row plus one per transition, each carrying
+        // the state it came from. This is the shape that failed — the second move tried to UPDATE the first
+        // move's row instead of inserting a new one — so the count and the chain are both asserted.
+        var detail = await (await client.GetAsync($"/api/v1/admin/orders/{_orderId}")).Content.ReadFromJsonAsync<JsonElement>();
+        var history = detail.GetProperty("history").EnumerateArray().ToList();
+
+        Assert.Equal(moves.Length + 1, history.Count);
+        Assert.Null(history[0].GetProperty("fromStatus").GetString());
+
+        // history[0] is the creation (no from-state); each later row's from-state is the row before it.
+        for (var index = 1; index < history.Count; index++)
+        {
+            Assert.Equal(index == 1 ? "new" : moves[index - 2], history[index].GetProperty("fromStatus").GetString());
+            Assert.Equal(moves[index - 1], history[index].GetProperty("toStatus").GetString());
+        }
+    }
+
+    [Fact]
     public async Task A_forbidden_move_is_refused_and_changes_nothing()
     {
         var client = await AdminApiClient.CreateAsync(_factory);

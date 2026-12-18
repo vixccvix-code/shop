@@ -116,8 +116,7 @@ public sealed class ChangeOrderStatusCommandHandler(IOrderRepository orders, IPr
             }
         }
 
-        order.Status = to;
-        order.History.Add(new OrderStatusHistory
+        var entry = new OrderStatusHistory
         {
             Id = Guid.NewGuid(),
             OrderId = order.Id,
@@ -126,8 +125,13 @@ public sealed class ChangeOrderStatusCommandHandler(IOrderRepository orders, IPr
             Note = request.Note,
             ChangedBy = currentUser.UserId,
             CreatedAt = DateTimeOffset.UtcNow
-        });
+        };
 
+        order.Status = to;
+        order.History.Add(entry);
+
+        // Added explicitly: see IOrderRepository.AddHistoryAsync for why the collection alone is not enough.
+        await orders.AddHistoryAsync(entry, cancellationToken);
         await orders.SaveChangesAsync(cancellationToken);
 
         return AdminOrderQueryHandler.ToDetail(order);

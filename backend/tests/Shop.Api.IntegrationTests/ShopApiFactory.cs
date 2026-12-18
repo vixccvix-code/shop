@@ -28,7 +28,8 @@ public sealed class ShopApiFactory : WebApplicationFactory<Program>
                 ["Jwt:SigningKey"] = "integration-tests-signing-key-not-for-any-real-use",
                 ["ConnectionStrings:Default"] = ConnectionString,
                 // The failing statement is worth more than a hypothesis when a test goes red.
-                ["Logging:LogLevel:Microsoft.EntityFrameworkCore.Database.Command"] = "Information"
+                // Serilog reads its level from configuration, so the override has to be on its key.
+                ["Serilog:MinimumLevel:Override:Microsoft.EntityFrameworkCore.Database.Command"] = "Information"
             });
         });
 

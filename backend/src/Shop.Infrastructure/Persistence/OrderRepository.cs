@@ -12,6 +12,9 @@ public sealed class OrderRepository(ShopDbContext database) : IOrderRepository
     public async Task AddAsync(Order order, CancellationToken cancellationToken) =>
         await database.Orders.AddAsync(order, cancellationToken);
 
+    public async Task AddHistoryAsync(OrderStatusHistory entry, CancellationToken cancellationToken) =>
+        await database.OrderStatusHistory.AddAsync(entry, cancellationToken);
+
     public Task SaveChangesAsync(CancellationToken cancellationToken) => database.SaveChangesAsync(cancellationToken);
 
     public Task<Order?> FindAsync(Guid id, CancellationToken cancellationToken) =>

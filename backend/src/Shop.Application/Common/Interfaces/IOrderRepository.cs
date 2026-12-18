@@ -8,6 +8,14 @@ public interface IOrderRepository
 
     Task AddAsync(Order order, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Records a status change as a new row. It goes through the repository rather than onto the loaded
+    /// order's collection because EF treats an entity it discovers in a tracked parent's collection as an
+    /// existing row when its key is already set — it issues an UPDATE for a row that does not exist yet,
+    /// which is how this endpoint failed with a concurrency exception.
+    /// </summary>
+    Task AddHistoryAsync(OrderStatusHistory entry, CancellationToken cancellationToken);
+
     Task SaveChangesAsync(CancellationToken cancellationToken);
 
     Task<Order?> FindAsync(Guid id, CancellationToken cancellationToken);
