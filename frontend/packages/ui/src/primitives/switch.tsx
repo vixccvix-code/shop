@@ -3,7 +3,9 @@ import { useId } from 'react';
 import { cn } from '../lib/cn';
 
 export interface SwitchProps {
-  label: string;
+  /** Visible label. Omit it inside a table cell and pass ariaLabel instead. */
+  label?: string;
+  ariaLabel?: string;
   checked?: boolean;
   defaultChecked?: boolean;
   disabled?: boolean;
@@ -11,7 +13,7 @@ export interface SwitchProps {
   className?: string;
 }
 
-export function Switch({ label, checked, defaultChecked, disabled, onCheckedChange, className }: SwitchProps) {
+export function Switch({ label, ariaLabel, checked, defaultChecked, disabled, onCheckedChange, className }: SwitchProps) {
   const id = useId();
 
   return (
@@ -22,6 +24,7 @@ export function Switch({ label, checked, defaultChecked, disabled, onCheckedChan
       */}
       <SwitchPrimitive.Root
         id={id}
+        aria-label={ariaLabel}
         checked={checked}
         defaultChecked={defaultChecked}
         disabled={disabled}
@@ -30,9 +33,11 @@ export function Switch({ label, checked, defaultChecked, disabled, onCheckedChan
       >
         <SwitchPrimitive.Thumb className="block h-5 w-5 rounded-full bg-surface shadow-e1" />
       </SwitchPrimitive.Root>
-      <label htmlFor={id} className="text-base text-content-primary">
-        {label}
-      </label>
+      {label ? (
+        <label htmlFor={id} className="text-base text-content-primary">
+          {label}
+        </label>
+      ) : null}
     </div>
   );
 }
