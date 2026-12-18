@@ -81,9 +81,12 @@ public sealed class StaticPagesTests : IClassFixture<ShopApiFactory>, IAsyncLife
     [Fact]
     public async Task The_contact_form_stores_a_message_an_admin_can_read()
     {
+        // Its own marker, because "the newest message" is another class's message when they run together.
+        var marker = $"عميل بيسأل {_slug}";
+
         var response = await _factory.CreateClient().PostAsJsonAsync("/api/v1/contact", new
         {
-            name = "عميل بيسأل",
+            name = marker,
             phone = "01100000066",
             email = "asker@example.com",
             message = "المنتج بيوصل إمتى؟"
@@ -92,10 +95,10 @@ public sealed class StaticPagesTests : IClassFixture<ShopApiFactory>, IAsyncLife
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
 
         await using var database = NewContext();
-        var message = await database.ContactMessages.OrderByDescending(entry => entry.CreatedAt).FirstAsync();
+        var message = await database.ContactMessages.FirstAsync(entry => entry.Name == marker);
         _messageId = message.Id;
 
-        Assert.Equal("عميل بيسأل", message.Name);
+        Assert.Equal(marker, message.Name);
         Assert.False(message.IsRead);
 
         var client = await AdminApiClient.CreateAsync(_factory);

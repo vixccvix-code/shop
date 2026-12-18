@@ -65,6 +65,44 @@ public sealed class AccountTests : IClassFixture<ShopApiFactory>, IAsyncLifetime
         return product.Id;
     }
 
+    private async Task<HttpClient> RegisterCustomerAsync()
+    {
+        var client = _factory.CreateClient();
+        var email = $"phone-{Guid.NewGuid():N}"[..24] + "@shop.local";
+
+        var registered = await client.PostAsJsonAsync("/api/v1/auth/register", new { name = "عميل", email, password = "Customer-Passw0rd!" });
+        var session = await registered.Content.ReadFromJsonAsync<JsonElement>();
+
+        var authed = _factory.CreateClient();
+        authed.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", session.GetProperty("accessToken").GetString());
+
+        return authed;
+    }
+
+    [Fact]
+    public async Task Two_accounts_cannot_hold_the_same_phone()
+    {
+        // One phone, one customer: an order is found by a number, so two accounts sharing one would make that
+        // lookup answer with somebody else's order. The rule lives on the account (docs/decisions/0001).
+        var phone = $"011{DateTime.UtcNow.Ticks % 100000000:D8}";
+        var first = await RegisterCustomerAsync();
+        var second = await RegisterCustomerAsync();
+
+        var saved = await first.PutAsJsonAsync("/api/v1/me", new { email = (string?)null, phone });
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+
+        var taken = await second.PutAsJsonAsync("/api/v1/me", new { email = (string?)null, phone });
+
+        Assert.Equal(HttpStatusCode.Conflict, taken.StatusCode);
+        Assert.Equal("profile.phone_taken", (await taken.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString());
+
+        // The same account saving its own number again is not a conflict with itself.
+        Assert.Equal(HttpStatusCode.OK, (await first.PutAsJsonAsync("/api/v1/me", new { email = (string?)null, phone })).StatusCode);
+
+        await using var database = NewContext();
+        await database.Users.Where(user => user.PhoneNumber == phone).ExecuteUpdateAsync(setters => setters.SetProperty(user => user.PhoneNumber, (string?)null));
+    }
+
     [Fact]
     public async Task A_customer_can_register_and_the_account_is_their_own()
     {
