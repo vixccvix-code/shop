@@ -148,7 +148,24 @@ public sealed class AdminProductsEndpointTests : IClassFixture<ShopApiFactory>, 
         _created.Add(id);
 
         var read = await client.GetAsync($"/api/v1/admin/products/{id}");
-        Assert.Equal(HttpStatusCode.OK, read.StatusCode);
+
+        if (read.StatusCode != HttpStatusCode.OK)
+        {
+            // The decisive fact: is the row there at the moment the read says it is not? If it is, the read is
+            // filtering or caching it away; if it is not, the create's work was not visible to the next request.
+            var builder = new DbContextOptionsBuilder<Shop.Infrastructure.Persistence.ShopDbContext>()
+                .UseNpgsql(ShopApiFactory.ConnectionString, Shop.Infrastructure.Persistence.ShopDbContextFactory.ConfigureNpgsql)
+                .UseSnakeCaseNamingConvention();
+
+            await using var probe = new Shop.Infrastructure.Persistence.ShopDbContext(builder.Options);
+            var row = await probe.Products.AsNoTracking().FirstOrDefaultAsync(product => product.Id == id);
+            var body = await read.Content.ReadAsStringAsync();
+
+            Assert.Fail(
+                $"created 201 for {id} and the read answered {(int)read.StatusCode}. "
+                + $"Row in the database: {(row is null ? "absent" : $"present, status={row.Status}, is_deleted={row.IsDeleted}, stock={row.StockQty}, slug={row.Slug}")}. "
+                + $"Response body: {body}");
+        }
 
         var detail = await read.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(69m, detail.GetProperty("price").GetDecimal());

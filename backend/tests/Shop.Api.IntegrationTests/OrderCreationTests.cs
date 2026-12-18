@@ -139,8 +139,20 @@ public sealed class OrderCreationTests : IClassFixture<ShopApiFactory>, IAsyncLi
         }
 
         await using var database = NewContext();
+        var orderNumber = created.GetProperty("orderNumber").GetString();
         var order = await database.Orders.Include(item => item.Items)
-            .FirstAsync(entry => entry.OrderNumber == created.GetProperty("orderNumber").GetString());
+            .FirstOrDefaultAsync(entry => entry.OrderNumber == orderNumber);
+
+        if (order is null)
+        {
+            // The decisive fact when a 201 cannot be read back: is the row there at all, and does the number in
+            // the response match anything the table holds?
+            var total = await database.Orders.CountAsync();
+            var recent = await database.Orders.OrderByDescending(entry => entry.CreatedAt).Take(3)
+                .Select(entry => entry.OrderNumber).ToListAsync();
+
+            Assert.Fail($"created {orderNumber} and the row is not there. Orders in the table: {total}. Newest: {string.Join(", ", recent)}");
+        }
         _orders.Add(order.Id);
 
         Assert.Equal(800m, order.Subtotal - order.DiscountTotal);
