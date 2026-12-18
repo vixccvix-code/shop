@@ -25,7 +25,7 @@ public sealed class PublicProductListHandler(IProductRepository products)
             facets);
     }
 
-    private static ProductCard ToCard(Product product) => new(
+    internal static ProductCard ToCard(Product product) => new(
         product.Id,
         product.Slug,
         product.NameAr,

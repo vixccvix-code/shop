@@ -28,8 +28,9 @@ public sealed record PublicProduct(
     bool LowStock,
     ProductStatus Status,
     IReadOnlyList<PublicProductImage> Images,
-    IReadOnlyList<string> CategorySlugs,
+    IReadOnlyList<Guid> CategoryIds,
     string? SeoTitle,
-    string? SeoDescription);
+    string? SeoDescription,
+    IReadOnlyList<ProductCard> Related);
 
 public sealed record GetPublicProductQuery(string Slug) : IRequest<PublicProduct?>;

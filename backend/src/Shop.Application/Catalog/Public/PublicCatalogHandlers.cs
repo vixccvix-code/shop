@@ -47,6 +47,25 @@ public sealed class GetPublicProductQueryHandler(IProductRepository products)
             return null;
         }
 
+        // 08 asks the product page for similar products: same first category, never itself, at most eight.
+        var related = new List<ProductCard>();
+        var firstCategory = product.Categories.Select(link => link.CategoryId).FirstOrDefault();
+
+        if (firstCategory != Guid.Empty)
+        {
+            var (candidates, _) = await products.ListAsync(
+                new Products.ProductListQuery(
+                    CategoryId: firstCategory,
+                    Status: Products.ProductStatusFilter.Published,
+                    PageSize: 9),
+                cancellationToken);
+
+            related.AddRange(candidates
+                .Where(candidate => candidate.Id != product.Id)
+                .Take(8)
+                .Select(PublicProductListHandler.ToCard));
+        }
+
         return new PublicProduct(
             product.Id,
             product.Sku,
@@ -68,8 +87,9 @@ public sealed class GetPublicProductQueryHandler(IProductRepository products)
                 .ThenBy(image => image.SortOrder)
                 .Select(image => new PublicProductImage(image.Url, image.ThumbUrl, image.IsMain))
                 .ToList(),
-            product.Categories.Select(link => link.CategoryId.ToString()).ToList(),
+            product.Categories.Select(link => link.CategoryId).ToList(),
             product.SeoTitle,
-            product.SeoDescription);
+            product.SeoDescription,
+            related);
     }
 }

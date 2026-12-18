@@ -12,6 +12,7 @@ public sealed class PublicCatalogTests : IClassFixture<ShopApiFactory>, IAsyncLi
     private readonly ShopApiFactory _factory;
     private readonly string _slug = $"public-{Guid.NewGuid():N}"[..20];
     private readonly List<Guid> _created = [];
+    private readonly List<Guid> _createdCategories = [];
 
     public PublicCatalogTests(ShopApiFactory factory) => _factory = factory;
 
@@ -30,6 +31,7 @@ public sealed class PublicCatalogTests : IClassFixture<ShopApiFactory>, IAsyncLi
     {
         await using var database = NewContext();
         await database.Products.Where(product => _created.Contains(product.Id)).ExecuteDeleteAsync();
+        await database.Categories.Where(category => _createdCategories.Contains(category.Id)).ExecuteDeleteAsync();
     }
 
     private async Task<Guid> SeedProductAsync(bool published, string? slug = null)
@@ -111,6 +113,67 @@ public sealed class PublicCatalogTests : IClassFixture<ShopApiFactory>, IAsyncLi
         Assert.True(facets.GetProperty("total").GetInt32() >= 1);
         Assert.True(facets.GetProperty("inStock").GetInt32() >= 1);
         Assert.True(facets.GetProperty("minPrice").GetDecimal() <= facets.GetProperty("maxPrice").GetDecimal());
+    }
+
+    [Fact]
+    public async Task The_product_read_carries_similar_products_from_its_category()
+    {
+        var categoryId = await SeedCategoryWithTwoProductsAsync();
+
+        var response = await _factory.CreateClient().GetAsync($"/api/v1/products/{_slug}");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var related = body.GetProperty("related");
+
+        // 08 asks for similar products; the sibling in the same category is one, and the product itself never is.
+        Assert.True(related.GetArrayLength() >= 1);
+        Assert.DoesNotContain(_slug, related.EnumerateArray().Select(item => item.GetProperty("slug").GetString()));
+        Assert.Contains(categoryId, body.GetProperty("categoryIds").EnumerateArray().Select(item => item.GetGuid()));
+    }
+
+    private async Task<Guid> SeedCategoryWithTwoProductsAsync()
+    {
+        await using var database = NewContext();
+        var now = DateTimeOffset.UtcNow;
+        var category = new Shop.Domain.Catalog.Category
+        {
+            Id = Guid.NewGuid(),
+            NameAr = "قسم للمشابهة",
+            Slug = $"cat-{Guid.NewGuid():N}"[..18],
+            IsActive = true,
+            CreatedAt = now,
+            UpdatedAt = now
+        };
+
+        database.Categories.Add(category);
+
+        foreach (var slug in new[] { _slug, $"{_slug}-b" })
+        {
+            var product = new Shop.Domain.Catalog.Product
+            {
+                Id = Guid.NewGuid(),
+                Sku = $"sim-{Guid.NewGuid():N}"[..20],
+                Slug = slug,
+                NameAr = "منتج مشابه",
+                Price = 100m,
+                SalePrice = 100m,
+                StockQty = 5,
+                Status = Shop.Domain.Catalog.ProductStatus.Published,
+                CreatedAt = now,
+                UpdatedAt = now,
+                SearchText = Shop.Domain.Catalog.ProductSearchText.Build("منتج مشابه", null, null, slug)
+            };
+
+            product.Categories.Add(new Shop.Domain.Catalog.ProductCategory { ProductId = product.Id, CategoryId = category.Id, IsPrimary = true });
+            database.Products.Add(product);
+            _created.Add(product.Id);
+        }
+
+        await database.SaveChangesAsync();
+        _createdCategories.Add(category.Id);
+
+        return category.Id;
     }
 
     [Fact]
