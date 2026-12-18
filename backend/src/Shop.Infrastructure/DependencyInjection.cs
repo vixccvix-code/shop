@@ -37,6 +37,7 @@ public static class DependencyInjection
         services.AddScoped<IStaticPageReader, StaticPageReader>();
         services.AddScoped<IContentRepository, ContentRepository>();
         services.AddScoped<Shop.Application.Shipping.IShippingRepository, ShippingRepository>();
+        services.AddScoped<ICouponRepository, CouponRepository>();
         services.AddScoped<SampleCatalogSeeder>();
         services.AddSingleton<ISettingsCache, MemorySettingsCache>();
 
