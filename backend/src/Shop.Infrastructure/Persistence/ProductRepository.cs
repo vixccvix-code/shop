@@ -99,6 +99,24 @@ public sealed class ProductRepository(ShopDbContext database) : IProductReposito
 
         var total = await products.CountAsync(cancellationToken);
 
+        // T207: with a search term and no explicit sort, the closest match comes first. similarity() is
+        // the trigram index's own measure, so ranking and filtering use the same machinery.
+        if (!string.IsNullOrWhiteSpace(query.Q) && query.Sort == ProductSort.Newest)
+        {
+            var normalizedTerm = ArabicNormalizer.Normalize(query.Q.Trim());
+            products = products
+                .OrderByDescending(product => EF.Functions.TrigramsSimilarity(product.SearchText, normalizedTerm))
+                .ThenByDescending(product => product.CreatedAt)
+                .ThenBy(product => product.Id);
+
+            var ranked = await products
+                .Skip((query.Page - 1) * query.PageSize)
+                .Take(query.PageSize)
+                .ToListAsync(cancellationToken);
+
+            return (ranked, total);
+        }
+
         products = query.Sort switch
         {
             ProductSort.PriceAsc => products.OrderBy(product => product.SalePrice).ThenBy(product => product.Id),

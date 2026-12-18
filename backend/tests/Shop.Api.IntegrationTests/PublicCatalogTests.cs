@@ -34,7 +34,7 @@ public sealed class PublicCatalogTests : IClassFixture<ShopApiFactory>, IAsyncLi
         await database.Categories.Where(category => _createdCategories.Contains(category.Id)).ExecuteDeleteAsync();
     }
 
-    private async Task<Guid> SeedProductAsync(bool published, string? slug = null)
+    private async Task<Guid> SeedProductAsync(bool published, string? slug = null, string name = "تي شيرت للعرض")
     {
         await using var database = NewContext();
         var now = DateTimeOffset.UtcNow;
@@ -43,7 +43,7 @@ public sealed class PublicCatalogTests : IClassFixture<ShopApiFactory>, IAsyncLi
             Id = Guid.NewGuid(),
             Sku = $"pub-{Guid.NewGuid():N}"[..20],
             Slug = slug ?? _slug,
-            NameAr = "تي شيرت للعرض",
+            NameAr = name,
             Price = 200m,
             SalePrice = 160m,
             DiscountType = Shop.Domain.Catalog.DiscountType.Percent,
@@ -53,7 +53,7 @@ public sealed class PublicCatalogTests : IClassFixture<ShopApiFactory>, IAsyncLi
             Status = published ? Shop.Domain.Catalog.ProductStatus.Published : Shop.Domain.Catalog.ProductStatus.Draft,
             CreatedAt = now,
             UpdatedAt = now,
-            SearchText = Shop.Domain.Catalog.ProductSearchText.Build("تي شيرت للعرض", null, null, "pub")
+            SearchText = Shop.Domain.Catalog.ProductSearchText.Build(name, null, null, "pub")
         };
 
         database.Products.Add(product);
@@ -174,6 +174,44 @@ public sealed class PublicCatalogTests : IClassFixture<ShopApiFactory>, IAsyncLi
         _createdCategories.Add(category.Id);
 
         return category.Id;
+    }
+
+    [Fact]
+    public async Task A_search_is_ordered_by_trigram_similarity()
+    {
+        await SeedProductAsync(published: true, slug: $"{_slug}-a", name: "تي شيرت قطن أبيض");
+        await SeedProductAsync(published: true, slug: $"{_slug}-b", name: "تي شيرت قطن أبيض بأكمام طويلة مطرز");
+
+        var body = await (await _factory.CreateClient().GetAsync("/api/v1/products?q=تي شيرت قطن أبيض")).Content.ReadFromJsonAsync<JsonElement>();
+        var apiOrder = body.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("slug").GetString()!).ToList();
+
+        // The order is checked against PostgreSQL's own similarity, rather than against a guess about
+        // which name "looks" closer: the API must agree with the measure it says it ranks by.
+        await using var database = NewContext();
+        // Every published product the same filter matches, not only the seeded ones: the sample data in
+        // this database matches the term too, and it is part of the order the API returns.
+        var expected = await database.Products
+            .Where(product => !product.IsDeleted && product.Status == Shop.Domain.Catalog.ProductStatus.Published)
+            .Where(product => product.SearchText.Contains("تي شيرت قطن ابيض"))
+            .OrderByDescending(product => EF.Functions.TrigramsSimilarity(product.SearchText, "تي شيرت قطن ابيض"))
+            .ThenByDescending(product => product.CreatedAt)
+            .Select(product => product.Slug)
+            .ToListAsync();
+
+        Assert.Equal(expected, apiOrder);
+    }
+
+    [Fact]
+    public async Task The_normalised_forms_of_a_word_find_the_same_products()
+    {
+        // BR-6: أ/ا and ة/ه are the same word to the search, which is what the shared vectors encode.
+        await SeedProductAsync(published: true, name: "مدرسة الأطفال");
+
+        var withAlef = await (await _factory.CreateClient().GetAsync("/api/v1/products?q=مدرسة")).Content.ReadFromJsonAsync<JsonElement>();
+        var withHa = await (await _factory.CreateClient().GetAsync("/api/v1/products?q=مدرسه")).Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.True(withAlef.GetProperty("total").GetInt32() >= 1);
+        Assert.Equal(withAlef.GetProperty("total").GetInt32(), withHa.GetProperty("total").GetInt32());
     }
 
     [Fact]
