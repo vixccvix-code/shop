@@ -35,13 +35,19 @@ export function DonutChart({ slices, centerLabel, centerValue }: { slices: Donut
   return (
     <div className="flex items-center gap-4">
       <svg viewBox="0 0 100 100" className="h-32 w-32" role="img" aria-label={slices.map((slice) => `${slice.label}: ${slice.value}`).join(', ')}>
-        {slices.map((slice) => {
-          const start = cursor / total;
-          cursor += slice.value;
-          const end = cursor / total;
+        {slices.length === 1 && slices[0] ? (
+          // One slice is the whole circle, and an arc from 0 to 1 is a path that starts and ends at the same
+          // point — drawn as a ring instead, which is what a full donut actually is.
+          <circle cx="50" cy="50" r="38" fill="none" stroke={slices[0].color} strokeWidth="16" />
+        ) : (
+          slices.map((slice) => {
+            const start = cursor / total;
+            cursor += slice.value;
+            const end = cursor / total;
 
-          return <path key={slice.label} d={arcPath(start, end, 46, 30)} fill={slice.color} />;
-        })}
+            return <path key={slice.label} d={arcPath(start, end, 46, 30)} fill={slice.color} />;
+          })
+        )}
 
         {centerValue ? (
           <text x="50" y="49" textAnchor="middle" className="fill-content-primary" style={{ fontSize: 11, fontWeight: 700 }}>

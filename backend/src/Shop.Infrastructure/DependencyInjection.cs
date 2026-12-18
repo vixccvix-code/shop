@@ -39,6 +39,7 @@ public static class DependencyInjection
         services.AddScoped<Shop.Application.Shipping.IShippingRepository, ShippingRepository>();
         services.AddScoped<ICouponRepository, CouponRepository>();
         services.AddScoped<IAccountRepository, AccountRepository>();
+        services.AddScoped<IDashboardRepository, DashboardRepository>();
         services.AddScoped<IOrderRepository, OrderRepository>();
         services.AddScoped<IOrderNumberGenerator, OrderNumberGenerator>();
         services.AddScoped<SampleCatalogSeeder>();

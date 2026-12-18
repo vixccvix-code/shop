@@ -13,10 +13,10 @@ export function BarChart({ points, height = 140, format }: { points: BarPoint[];
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-end gap-1" style={{ height }} dir="ltr">
+      <div className="flex items-stretch gap-1" style={{ height }} dir="ltr">
         {points.map((point) => (
-          <div key={point.label} className="flex flex-1 flex-col items-center justify-end gap-1" title={`${point.label}: ${format ? format(point.value) : point.value}`}>
-            <span className="text-[9px] text-content-muted">{format ? format(point.value) : point.value}</span>
+          <div key={point.label} className="flex h-full flex-1 flex-col justify-end gap-1" title={`${point.label}: ${format ? format(point.value) : point.value}`}>
+            <span className="text-center text-[9px] text-content-muted">{point.value === 0 ? '' : format ? format(point.value) : point.value}</span>
             <div className="w-full rounded-t-sm bg-brand-500" style={{ height: `${Math.max((point.value / max) * 100, 2)}%` }} />
           </div>
         ))}
