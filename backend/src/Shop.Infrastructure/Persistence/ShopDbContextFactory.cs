@@ -37,5 +37,6 @@ public sealed class ShopDbContextFactory : IDesignTimeDbContextFactory<ShopDbCon
         npgsql.MapEnum<Shop.Domain.Content.BannerToken>("banner_token");
         npgsql.MapEnum<Shop.Domain.Content.LinkType>("link_type");
         npgsql.MapEnum<Shop.Domain.Content.SectionType>("section_type");
+        npgsql.MapEnum<Shop.Domain.Orders.OrderStatus>("order_status");
     }
 }
