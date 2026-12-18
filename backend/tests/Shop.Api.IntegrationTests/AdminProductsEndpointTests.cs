@@ -163,6 +163,7 @@ public sealed class AdminProductsEndpointTests : IClassFixture<ShopApiFactory>, 
 
             Assert.Fail(
                 $"created 201 for {id} and the read answered {(int)read.StatusCode}. "
+                + $"Database: {probe.Database.GetDbConnection().Database}, products in the table: {await probe.Products.CountAsync()}. "
                 + $"Row in the database: {(row is null ? "absent" : $"present, status={row.Status}, is_deleted={row.IsDeleted}, stock={row.StockQty}, slug={row.Slug}")}. "
                 + $"Response body: {body}");
         }

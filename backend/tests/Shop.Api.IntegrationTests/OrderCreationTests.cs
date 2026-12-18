@@ -151,7 +151,7 @@ public sealed class OrderCreationTests : IClassFixture<ShopApiFactory>, IAsyncLi
             var recent = await database.Orders.OrderByDescending(entry => entry.CreatedAt).Take(3)
                 .Select(entry => entry.OrderNumber).ToListAsync();
 
-            Assert.Fail($"created {orderNumber} and the row is not there. Orders in the table: {total}. Newest: {string.Join(", ", recent)}");
+            Assert.Fail($"created {orderNumber} and the row is not there. Database: {database.Database.GetDbConnection().Database}, orders in the table: {total}. Newest: {string.Join(", ", recent)}");
         }
         _orders.Add(order.Id);
 
