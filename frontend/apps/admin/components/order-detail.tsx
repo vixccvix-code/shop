@@ -81,9 +81,14 @@ export function OrderDetail({ order }: { order: Detail }) {
           <h1 className="text-xl font-semibold text-content-primary" dir="ltr">{order.orderNumber}</h1>
           <p className="text-xs text-content-secondary" dir="ltr">{formatDateTime(order.createdAt)}</p>
         </div>
-        <Badge variant={order.status === 'cancelled' || order.status === 'returned' ? 'neutral' : 'success'}>
-          {LABEL[order.status] ?? order.status}
-        </Badge>
+        <div className="flex items-center gap-2">
+          <Badge variant={order.status === 'cancelled' || order.status === 'returned' ? 'neutral' : 'success'}>
+            {LABEL[order.status] ?? order.status}
+          </Badge>
+          <a href={`/orders/${order.id}/print`} className="rounded-md border border-border px-3 py-1.5 text-xs text-content-secondary hover:text-brand-600">
+            طباعة
+          </a>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">

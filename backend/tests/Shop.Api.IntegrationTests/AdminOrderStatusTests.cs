@@ -210,6 +210,26 @@ public sealed class AdminOrderStatusTests : IClassFixture<ShopApiFactory>, IAsyn
     }
 
     [Fact]
+    public async Task Delivering_twice_does_not_double_the_sales_count()
+    {
+        var client = await AdminApiClient.CreateAsync(_factory);
+
+        foreach (var status in new[] { "confirmed", "processing", "out_for_delivery", "delivered" })
+        {
+            Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync($"/api/v1/admin/orders/{_orderId}/status", new { status, note = (string?)null })).StatusCode);
+        }
+
+        Assert.Equal(1, await SalesAsync());
+
+        // The second delivered is refused by the transition table, and the counter stays where the first
+        // delivery put it — which is the point of the test: the table is what is in force, not the caller.
+        var second = await client.PostAsJsonAsync($"/api/v1/admin/orders/{_orderId}/status", new { status = "delivered", note = (string?)null });
+
+        Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
+        Assert.Equal(1, await SalesAsync());
+    }
+
+    [Fact]
     public async Task A_forbidden_move_is_refused_and_changes_nothing()
     {
         var client = await AdminApiClient.CreateAsync(_factory);
