@@ -56,6 +56,27 @@ public sealed class AdminContentController(ISender sender) : ControllerBase
             ? NoContent()
             : NotFoundProblem("banner.not_found");
 
+    [HttpPost("banners/upload")]
+    [Authorize(Policy = "banners.write")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(6 * 1024 * 1024)]
+    public async Task<IActionResult> UploadBanner(IFormFile desktop, IFormFile? mobile, CancellationToken cancellationToken)
+    {
+        await using var desktopStream = desktop.OpenReadStream();
+        await using var mobileStream = mobile?.OpenReadStream();
+
+        var result = await sender.Send(
+            new UploadBannerImageCommand(desktopStream, desktop.FileName, desktop.Length, mobileStream, mobile?.FileName, mobile?.Length ?? 0),
+            cancellationToken);
+
+        return result is null
+            ? Problem(
+                statusCode: StatusCodes.Status422UnprocessableEntity,
+                title: "The image was refused.",
+                extensions: new Dictionary<string, object?> { ["code"] = "banner.image_invalid" })
+            : Ok(result);
+    }
+
     [HttpGet("home/sections")]
     [Authorize(Policy = "homepage.write")]
     public async Task<ActionResult<IReadOnlyList<SectionView>>> Sections(CancellationToken cancellationToken) =>
