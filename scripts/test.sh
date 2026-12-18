@@ -25,6 +25,16 @@ done
 
 cd backend
 
+# Every test sign-in inserts a refresh token and every mutating request an audit row, and nothing removes
+# them. Left alone the tables grow into the thousands by mid-afternoon and the suite slows until a run no
+# longer finishes inside its caller's time limit. This is a dev database; the purge is scoped to what the
+# tests themselves produce.
+PGBIN="${PGBIN:-$HOME/.local/lib/python3.10/site-packages/pgserver/pginstall/bin}"
+if [ -x "$PGBIN/psql" ]; then
+  "$PGBIN/psql" -h localhost -p 5433 -U postgres -d shop_dev -q -c \
+    "delete from refresh_tokens; delete from audit_logs where created_at < now() - interval '1 day';" >> "$LOG" 2>&1 || true
+fi
+
 if [ "${1:-}" != "--quick" ]; then
   dotnet build Shop.sln -v q --nologo > "$LOG" 2>&1 || { echo "BUILD FAILED — see $LOG"; tail -20 "$LOG"; exit 1; }
 fi

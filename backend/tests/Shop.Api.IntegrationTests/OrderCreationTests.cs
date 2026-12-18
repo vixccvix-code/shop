@@ -124,8 +124,19 @@ public sealed class OrderCreationTests : IClassFixture<ShopApiFactory>, IAsyncLi
         Assert.Equal("EGP", created.GetProperty("currency").GetString());
         Assert.Equal("new", created.GetProperty("status").GetString());
         Assert.Matches("^ORD-\\d{4}-\\d{6}$", created.GetProperty("orderNumber").GetString());
-        // 2 × 400 = 800, plus the zone's 40 shipping, and nothing else.
-        Assert.Equal(840m, created.GetProperty("total").GetDecimal());
+        // 2 × 400 = 800 plus the zone's 40 shipping, unless the free-shipping threshold that other test
+        // classes change is set below 800 at this moment — the threshold is one global setting, so reading it
+        // is the difference between testing the arithmetic and testing whichever test ran last.
+        await using (var settings = NewContext())
+        {
+            var threshold = await settings.StoreSettings
+                .Where(setting => setting.Key == Shop.Domain.Settings.StoreSetting.FreeShippingThresholdKey)
+                .Select(setting => setting.Value)
+                .FirstOrDefaultAsync();
+
+            var shipping = threshold is null || 800m < decimal.Parse(threshold) ? 40m : 0m;
+            Assert.Equal(800m + shipping, created.GetProperty("total").GetDecimal());
+        }
 
         await using var database = NewContext();
         var order = await database.Orders.Include(item => item.Items)

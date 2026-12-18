@@ -10,6 +10,7 @@ namespace Shop.Api.IntegrationTests;
 /// T404's acceptance criterion, verbatim: a hundred orders race for a product with ten in stock, and exactly
 /// ten of them may succeed. This is the test that says the stock deduction is atomic rather than hopeful.
 /// </summary>
+[Collection(ConcurrencyCollection.Name)]
 public sealed class OrderConcurrencyTests : IClassFixture<ShopApiFactory>, IAsyncLifetime
 {
     private const string City = "شبرا للسباق";
