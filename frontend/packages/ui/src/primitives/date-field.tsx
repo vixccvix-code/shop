@@ -51,9 +51,10 @@ export function DateField({
         const parsed = parseDateInput(next);
         setInvalid(parsed === null);
 
-        if (parsed !== null) {
-          onChange(parsed.toISOString());
-        }
+        // A value that cannot be parsed clears the field's value as well as marking it red: keeping the
+        // previous date would save something the admin can no longer see, and a coupon window that ends at
+        // the wrong moment is worse than one that has to be retyped.
+        onChange(parsed === null ? null : parsed.toISOString());
       }}
     />
   );

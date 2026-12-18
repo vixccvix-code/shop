@@ -38,6 +38,8 @@ public static class DependencyInjection
         services.AddScoped<IContentRepository, ContentRepository>();
         services.AddScoped<Shop.Application.Shipping.IShippingRepository, ShippingRepository>();
         services.AddScoped<ICouponRepository, CouponRepository>();
+        services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<IOrderNumberGenerator, OrderNumberGenerator>();
         services.AddScoped<SampleCatalogSeeder>();
         services.AddSingleton<ISettingsCache, MemorySettingsCache>();
 

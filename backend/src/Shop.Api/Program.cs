@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.RateLimiting;
+using System.Threading.RateLimiting;
 using System.Text;
 using Asp.Versioning;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -101,6 +103,16 @@ builder.Services.AddHealthChecks().AddCheck<StorageHealthCheck>("storage", tags:
 
 // 11 §5.3: settings:public lives in IMemoryCache.
 builder.Services.AddMemoryCache();
+
+// 08 line 58: POST /orders is rate limited, because it is the one anonymous write that costs money.
+builder.Services.AddRateLimiter(options =>
+{
+    options.AddFixedWindowLimiter("orders", limiter =>
+    {
+        limiter.Window = TimeSpan.FromMinutes(1);
+        limiter.PermitLimit = 10;
+    });
+});
 builder.Services.AddApplication();
 builder.Services.AddHostedService<Shop.Api.Import.ProductImportWorker>();
 
@@ -170,6 +182,7 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 // Uploaded images are served from wwwroot (06 §3 allows wwwroot as the storage target).
 app.UseStaticFiles();
