@@ -166,7 +166,11 @@ public sealed class AdminProductsEndpointTests : IClassFixture<ShopApiFactory>, 
         var published = await client.PatchAsJsonAsync($"/api/v1/admin/products/{id}/status", new { status = "published" });
         Assert.Equal(HttpStatusCode.NoContent, published.StatusCode);
 
-        var afterStatus = await (await client.GetAsync($"/api/v1/admin/products/{id}")).Content.ReadFromJsonAsync<JsonElement>();
+        var afterStatusResponse = await client.GetAsync($"/api/v1/admin/products/{id}");
+        var afterStatus = await afterStatusResponse.Content.ReadFromJsonAsync<JsonElement>();
+        // Asserted before the body is read: a problem response also carries a `status` field, but as a number,
+        // and reading it as a string threw an exception that hid what actually came back.
+        Assert.Equal(HttpStatusCode.OK, afterStatusResponse.StatusCode);
         Assert.Equal("published", afterStatus.GetProperty("status").GetString()!.ToLowerInvariant());
 
         var deleted = await client.DeleteAsync($"/api/v1/admin/products/{id}");
