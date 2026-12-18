@@ -2,6 +2,7 @@ using Asp.Versioning;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 using Shop.Application.Auth;
 using Shop.Application.Auth.Login;
@@ -33,6 +34,7 @@ public sealed class AuthController(ISender sender, IOptions<JwtOptions> jwtOptio
         DateTimeOffset AccessTokenExpiresAt,
         AuthUser User);
 
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth")]
     [HttpPost("login")]
     [AllowAnonymous]
     [ProducesResponseType<AuthSession>(StatusCodes.Status200OK)]
@@ -56,6 +58,7 @@ public sealed class AuthController(ISender sender, IOptions<JwtOptions> jwtOptio
     public sealed record RegisterRequest(string Name, string Email, string Password);
 
     /// <summary>08's POST /auth/register: a customer account, signed in on the way out.</summary>
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth")]
     [HttpPost("register")]
     [AllowAnonymous]
     [ProducesResponseType<AuthSession>(StatusCodes.Status200OK)]
@@ -78,6 +81,7 @@ public sealed class AuthController(ISender sender, IOptions<JwtOptions> jwtOptio
     public sealed record ForgotPasswordRequest(string Email);
 
     /// <summary>08's /auth/forgot-password: always the same answer, whatever the email.</summary>
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth")]
     [HttpPost("forgot-password")]
     [AllowAnonymous]
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request, CancellationToken cancellationToken)
@@ -89,6 +93,7 @@ public sealed class AuthController(ISender sender, IOptions<JwtOptions> jwtOptio
 
     public sealed record ResetPasswordRequest(string Email, string Token, string NewPassword);
 
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("auth")]
     [HttpPost("reset-password")]
     [AllowAnonymous]
     public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordRequest request, CancellationToken cancellationToken)

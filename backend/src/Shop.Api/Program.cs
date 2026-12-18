@@ -109,8 +109,11 @@ builder.Services.AddCors(options =>
         .WithOrigins(
             builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
             ?? ["http://localhost:3000", "http://localhost:3001"])
-        .AllowAnyHeader()
-        .AllowAnyMethod());
+        .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
+        .WithHeaders("content-type", "authorization", "x-revalidate-secret")
+        // The apps' fetch calls read these; without them a browser hides the values.
+        .WithExposedHeaders("retry-after")
+        .SetPreflightMaxAge(TimeSpan.FromMinutes(10)));
 });
 
 // 11 §5.3: settings:public lives in IMemoryCache.
@@ -119,11 +122,73 @@ builder.Services.AddMemoryCache();
 // 08 line 58: POST /orders is rate limited, because it is the one anonymous write that costs money.
 builder.Services.AddRateLimiter(options =>
 {
+    // Without this the limiter answers 503, which reads as "the shop is down" rather than "slow down" — and
+    // a test asserting 429 is how that difference was found.
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+        {
+            context.HttpContext.Response.Headers.RetryAfter = ((int)retryAfter.TotalSeconds).ToString();
+        }
+
+        context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+        await context.HttpContext.Response.WriteAsJsonAsync(
+            new { code = "rate_limited", title = "Too many requests." },
+            cancellationToken);
+    };
+
     options.AddFixedWindowLimiter("orders", limiter =>
     {
         limiter.Window = TimeSpan.FromMinutes(1);
         // Configurable so a test can prove the stock race without the limiter deciding the outcome first.
         limiter.PermitLimit = builder.Configuration.GetValue("Orders:RateLimit:PermitLimit", 10);
+    });
+
+    // Sign-in is the endpoint a password guesser uses, so it gets the tightest window of the three. It is
+    // partitioned by address and by the email being tried: a whole office behind one address must not be
+    // locked out because one of its people mistyped a password, and one address must not be able to hammer a
+    // thousand accounts.
+    options.AddPolicy("auth", context =>
+    {
+        var email = "anonymous";
+
+        try
+        {
+            if (context.Request.HasJsonContentType())
+            {
+                context.Request.EnableBuffering();
+                using var reader = new StreamReader(context.Request.Body, leaveOpen: true);
+                var body = reader.ReadToEndAsync().GetAwaiter().GetResult();
+                context.Request.Body.Position = 0;
+
+                using var document = System.Text.Json.JsonDocument.Parse(string.IsNullOrWhiteSpace(body) ? "{}" : body);
+
+                if (document.RootElement.TryGetProperty("email", out var value))
+                {
+                    email = value.GetString()?.ToLowerInvariant() ?? "anonymous";
+                }
+            }
+        }
+        catch (Exception)
+        {
+            // A body that cannot be read is still limited; it just shares the anonymous partition.
+        }
+
+        return RateLimitPartition.GetFixedWindowLimiter(
+            $"{context.Connection.RemoteIpAddress}|{email}",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                Window = TimeSpan.FromMinutes(1),
+                PermitLimit = builder.Configuration.GetValue("Auth:RateLimit:PermitLimit", 10)
+            });
+    });
+
+    // The contact form is anonymous and writes a row, so it is limited like the order endpoint.
+    options.AddFixedWindowLimiter("contact", limiter =>
+    {
+        limiter.Window = TimeSpan.FromMinutes(1);
+        limiter.PermitLimit = builder.Configuration.GetValue("Contact:RateLimit:PermitLimit", 3);
     });
 });
 builder.Services.AddApplication();
@@ -203,6 +268,7 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseAuthentication();
+app.UseMiddleware<Shop.Api.Middleware.SecurityHeadersMiddleware>();
 app.UseCors();
 app.UseRateLimiter();
 app.UseAuthorization();

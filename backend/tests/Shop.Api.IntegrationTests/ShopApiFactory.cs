@@ -39,6 +39,10 @@ public sealed class ShopApiFactory : WebApplicationFactory<Program>
                 ["Jwt:Audience"] = "shop-clients-tests",
                 ["Jwt:SigningKey"] = "integration-tests-signing-key-not-for-any-real-use",
                 ["ConnectionStrings:Default"] = ConnectionString,
+                // Every test signs in at least once. The limiter is proved on purpose in SecurityTests, with a
+                // host of its own and a limit of three; the rest of the suite must not be what it measures.
+                ["Auth:RateLimit:PermitLimit"] = "10000",
+                ["Contact:RateLimit:PermitLimit"] = "10000",
                 // The failing statement is worth more than a hypothesis when a test goes red.
                 // Serilog reads its level from configuration, so the override has to be on its key.
                 ["Serilog:MinimumLevel:Override:Microsoft.EntityFrameworkCore.Database.Command"] = "Information"

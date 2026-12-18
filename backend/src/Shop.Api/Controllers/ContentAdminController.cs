@@ -85,7 +85,7 @@ public sealed class ContentAdminController(ISender sender) : ControllerBase
     /// <summary>08 line 22: the shop's contact form, open to anyone and rate limited like the order endpoint.</summary>
     [HttpPost("contact")]
     [AllowAnonymous]
-    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("orders")]
+    [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("contact")]
     public async Task<IActionResult> Submit([FromBody] ContactMessageBody body, CancellationToken cancellationToken)
     {
         var accepted = await sender.Send(new SubmitContactMessageCommand(body.Name, body.Phone, body.Email, body.Message), cancellationToken);
