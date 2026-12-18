@@ -5,6 +5,8 @@ out/
 .turbo/
 dist/
 coverage/
+storybook-static/
+frontend/packages/ui/src/styles/generated.css
 *.tsbuildinfo
 
 # dotnet

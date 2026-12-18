@@ -1,3 +1,7 @@
 packages:
   - "frontend/apps/*"
   - "frontend/packages/*"
+
+# esbuild ships a platform binary through its postinstall; pnpm blocks build scripts by default.
+allowBuilds:
+  esbuild: true
