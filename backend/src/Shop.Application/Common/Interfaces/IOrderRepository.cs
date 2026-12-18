@@ -13,6 +13,8 @@ public interface IOrderRepository
     Task<Order?> FindAsync(Guid id, CancellationToken cancellationToken);
 
     Task<Order?> FindByNumberAsync(string orderNumber, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<Order>> SearchAsync(string? status, string? query, DateTimeOffset? from, DateTimeOffset? to, int page, int pageSize, CancellationToken cancellationToken);
 }
 
 /// <summary>The transaction boundary, so the handler owns it without depending on EF Core directly.</summary>

@@ -101,6 +101,18 @@ if (!string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("Defaul
 
 builder.Services.AddHealthChecks().AddCheck<StorageHealthCheck>("storage", tags: ["ready"]);
 
+// The storefront calls a few endpoints straight from the browser — cart validation, the coupon check,
+// the order POST and the search suggestions — so the API has to allow the apps' origins.
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy => policy
+        .WithOrigins(
+            builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
+            ?? ["http://localhost:3000", "http://localhost:3001"])
+        .AllowAnyHeader()
+        .AllowAnyMethod());
+});
+
 // 11 §5.3: settings:public lives in IMemoryCache.
 builder.Services.AddMemoryCache();
 
@@ -182,6 +194,7 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseAuthentication();
+app.UseCors();
 app.UseRateLimiter();
 app.UseAuthorization();
 // Uploaded images are served from wwwroot (06 §3 allows wwwroot as the storage target).
