@@ -13,6 +13,42 @@ public sealed class SkiaSharpImageProcessor : IImageProcessor
 {
     private const int WebpQuality = 82;
 
+    /// <summary>Centre square crop, then scaled to the requested size, encoded as WebP.</summary>
+    public Task<byte[]?> CreateSquareAsync(Stream source, int size, CancellationToken cancellationToken)
+    {
+        using var original = SKBitmap.Decode(source);
+
+        if (original is null)
+        {
+            return Task.FromResult<byte[]?>(null);
+        }
+
+        var edge = Math.Min(original.Width, original.Height);
+        var left = (original.Width - edge) / 2;
+        var top = (original.Height - edge) / 2;
+
+        using var cropped = new SKBitmap(edge, edge);
+        using (var canvas = new SKCanvas(cropped))
+        {
+            canvas.DrawBitmap(
+                original,
+                new SKRect(left, top, left + edge, top + edge),
+                new SKRect(0, 0, edge, edge));
+        }
+
+        using var scaled = cropped.Resize(new SKImageInfo(size, size), SKSamplingOptions.Default);
+
+        if (scaled is null)
+        {
+            return Task.FromResult<byte[]?>(null);
+        }
+
+        using var image = SKImage.FromBitmap(scaled);
+        using var encoded = image.Encode(SKEncodedImageFormat.Webp, WebpQuality);
+
+        return Task.FromResult<byte[]?>(encoded.ToArray());
+    }
+
     public Task<IReadOnlyDictionary<ImageSize, ProcessedImage>> ProcessAsync(
         Stream source,
         CancellationToken cancellationToken)

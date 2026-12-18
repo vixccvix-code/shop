@@ -22,4 +22,10 @@ public interface IImageProcessor
     /// follows the source aspect ratio. A source narrower than a target width is not enlarged.
     /// </summary>
     Task<IReadOnlyDictionary<ImageSize, ProcessedImage>> ProcessAsync(Stream source, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// 11 §2: logo_square_url is derived from the logo by a square crop, used for OG images and the
+    /// default favicon. Null when the source cannot be decoded.
+    /// </summary>
+    Task<byte[]?> CreateSquareAsync(Stream source, int size, CancellationToken cancellationToken);
 }

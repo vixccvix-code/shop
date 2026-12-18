@@ -51,6 +51,39 @@ public sealed class SettingsController(ISender sender) : ControllerBase
             extensions: extensions);
     }
 
+    [HttpPost("admin/settings/identity/logo")]
+    [Authorize(Policy = "settings.write")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(2 * 1024 * 1024)]
+    public async Task<IActionResult> UploadLogo(IFormFile file, CancellationToken cancellationToken) =>
+        await UploadAsync(StoreImageKind.Logo, file, cancellationToken);
+
+    [HttpPost("admin/settings/identity/favicon")]
+    [Authorize(Policy = "settings.write")]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(2 * 1024 * 1024)]
+    public async Task<IActionResult> UploadFavicon(IFormFile file, CancellationToken cancellationToken) =>
+        await UploadAsync(StoreImageKind.Favicon, file, cancellationToken);
+
+    [HttpDelete("admin/settings/identity/logo")]
+    [Authorize(Policy = "settings.write")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> RemoveLogo(CancellationToken cancellationToken) =>
+        await sender.Send(new RemoveStoreLogoCommand(), cancellationToken) ? NoContent() : Problem(statusCode: 500);
+
+    private async Task<IActionResult> UploadAsync(StoreImageKind kind, IFormFile file, CancellationToken cancellationToken)
+    {
+        await using var content = file.OpenReadStream();
+        var result = await sender.Send(new UploadStoreImageCommand(kind, content, file.FileName, file.Length), cancellationToken);
+
+        return result.ErrorCode is null
+            ? Ok(new { logoUrl = result.Url, logoSquareUrl = result.SquareUrl })
+            : Problem(
+                statusCode: StatusCodes.Status422UnprocessableEntity,
+                title: "The image was refused.",
+                extensions: new Dictionary<string, object?> { ["code"] = result.ErrorCode });
+    }
+
     [HttpPost("admin/settings/identity/preview")]
     [Authorize(Policy = "settings.write")]
     [ProducesResponseType<PreviewStoreIdentityResult>(StatusCodes.Status200OK)]
