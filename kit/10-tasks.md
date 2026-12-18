@@ -3,13 +3,13 @@
 الصيغة: `[ID] (أولوية P0/P1/P2) — المهمة — معيار القبول`. نفّذ بالترتيب؛ كل Phase يقفل قبل اللي بعده.
 
 ## Phase 0 — Foundation
-- [ ] **T001 P0** إنشاء monorepo (`frontend/`, `backend/`, `database/`, `specs/`) + pnpm/turbo + `.editorconfig` — يبني من الصفر بأمر واحد.
+- [ ] **T001 P0** إنشاء monorepo (`frontend/`, `backend/`, `database/`, `specs/`) + pnpm/turbo + `.editorconfig` + **نقل ملفات `kit/` زي ما هي لـ `specs/` وحذف `kit/`** — يبني من الصفر بأمر واحد، والكيت في مكانه النهائي.
 - [ ] **T002 P0** `docker-compose.yml` (postgres:17, minio, pgadmin اختياري) — `docker compose up` يشغّل DB.
 - [ ] **T003 P0** Solution ASP.NET: Domain/Application/Infrastructure/Api + Swagger + Serilog + Health + ProblemDetails — `/swagger` و `/health` شغالين.
 - [ ] **T004 P0** EF Core + Npgsql + `UseSnakeCaseNamingConvention()` + Identity بمفاتيح `Guid` (`IdentityUser<Guid>`/`IdentityRole<Guid>` → جداول `users`/`roles`/`user_roles` حسب `07`) + أول Migration + Seed (Admin + Roles + Permissions) — كل `user_id` في السكيما `uuid` بـ FK.
 - [ ] **T004b P0** إعداد Asp.Versioning: كل الـ Controllers تحت `/api/v1` و`/api/v1/admin`، و Swagger يعرض v1 — لا يوجد route بدون `/api/v1`.
 - [ ] **T005 P0** Auth: login/refresh/logout + Policies بالصلاحيات — اختبار تكامل لدخول أدمن.
-- [ ] **T006 P0** `packages/ui`: tokens.css + tailwind preset من `03-design-system.md` + ESLint rule لمنع hex + `formatMoney()` (EGP افتراضي، يقبل `currency`) مع اختبارات.
+- [ ] **T006 P0** `packages/ui`: tokens.css + tailwind preset من `03-design-system.md` + ESLint rule لمنع hex + `formatMoney()` (EGP افتراضي، يقبل `currency`) مع اختبارات. — التوكنز بتتبني على **الافتراضيات**، ولون الهوية بييجي فوقها وقت التشغيل (BR-8 / T113–T116).
 - [ ] **T007 P0** Primitives: Button, Input, Select, Checkbox, Switch, Badge, Card, Dialog, Drawer, Tabs, Toast, Skeleton — كلها في Storybook بحالاتها + RTL.
 - [ ] **T008 P0** توليد `api-client` من OpenAPI + سكربت `pnpm gen:api`.
 - [ ] **T009 P1** CI (build/test/lint) + Docker images.
@@ -28,6 +28,11 @@
 - [ ] **T110 P1** شاشة المخزون + Drawer سجل الحركة.
 - [ ] **T111 P1** استيراد/تصدير Excel + قالب.
 - [ ] **T112 P1** Audit Log middleware.
+- [ ] **T113 P0** `store_font` + `store_identity` (سطر واحد، قيود في الـ DB) + Migration + seed بالسطر الافتراضي (قيم `03`) + تحويل `banners.bg_color/badge_color` لتوكنز `bg_token`/`badge_token` + `title_en/subtitle_en/button_text_en/badge_text_en` + `products.short_desc_en` (قاعدة 7) — Migration تعمل على DB فاضية والـ seed يطلّع متجر شغال بالافتراضيات.
+- [ ] **T114 P0** `BrandPalette.Derive(hex)` (مزج ثابت 11 §4.1) + `ContrastChecker` (WCAG، R1…R5) + مولّد اللون المقترح (HSL خطوة 1%) في `Shop.Application` + Unit tests بفيكتورز ثابتة: `#1F57BE` يعدّي كل القواعد؛ `#FFEB3B` يفشل R1/R2 ويطلع اقتراح بيعدّي؛ `#808080` النتيجة ثابتة ومطابقة للـ snapshot.
+- [ ] **T115 P0** `GET /settings/public` بالـ `identity` + `brandScale` (اشتقاق سيرفر فقط) + كاش `settings:public` + revalidate عند الحفظ + `PUT /admin/settings/identity` + `POST .../preview` + رفع لوجو/فافيكون (وتعقيم SVG) — اختبارات: `422 identity.contrast_failed` بالكود والاقتراح، preview = Derive، الحفظ يبطّل الكاش ويستدعي revalidate، و`audit_logs` فيه صف.
+- [ ] **T116 P0** حقن الثيم من السيرفر في `apps/storefront` و`apps/admin` (style في `<head>` + كلاس الخط + preload + فافيكون) + fallback للافتراضيات لو الإعدادات فشلت — Playwright: كونтекست جديد بعد تغيير اللون أول رسم باللون الجديد، `<style id="store-theme">` موجود في HTML السيرفر، CLS < 0.1، ومفيش طلب ثيم من العميل.
+- [ ] **T117 P1** شاشة «الإعدادات ← الهوية» في الأدمن: الحقول + معاينة حية + عداد تباين R1…R5 + زر «استخدم اللون المقترح» + رفع لوجو/فافيكون + آخر تحديث/مين عدّل — الشاشة بترفض لون فاشل برسالة واضحة، والحفظ بيحدّث المتجر ≤ 60ث.
 
 ## Phase 2 — Storefront browsing
 - [ ] **T201 P0** Next.js storefront: layout RTL، الخط، Theme من `/settings/public`.
@@ -51,7 +56,7 @@
 - [ ] **T401 P0** Cart store (localStorage) + CartDrawer + صفحة السلة + `/cart/validate`.
 - [ ] **T402 P0** Shipping zones (رسوم + مدة فقط) + `/shipping/quote` + Admin CRUD. الشحن المجاني يُطبَّق من `store_settings.free_shipping_threshold` **فقط** (BR-3) — اختبار: مفيش أي قراءة لحد مجاني من مكان تاني.
 - [ ] **T403 P0** Coupons: Admin CRUD + `/coupons/validate`.
-- [ ] **T404 P0** `POST /orders` (BR-1/2/3): إعادة حساب الأسعار والشحن، تسجيل `orders.currency='EGP'`، خصم مخزون ذري وقت الإنشاء، `order_number_seq`، Snapshot الأصناف، سجل الحالة — **اختبار تزامن (100 طلب على صنف كميته 10 → 10 ينجحوا فقط)**.
+- [ ] **T404 P0** `POST /orders` (BR-1/2/3/9): إعادة حساب الأسعار والشحن، تسجيل `orders.currency='EGP'`، **مفيش حساب ضريبة** (`total` نهائي)، خصم مخزون ذري وقت الإنشاء، `order_number_seq`، Snapshot الأصناف، سجل الحالة — **اختبار تزامن (100 طلب على صنف كميته 10 → 10 ينجحوا فقط)**.
 - [ ] **T405 P0** Checkout + صفحة النجاح + `/orders/track`.
 - [ ] **T406 P0** Admin الطلبات: قائمة/تفاصيل/Timeline/تغيير حالة/طباعة. قواعد الحالات: الإلغاء يرجّع المخزون كله (BR-2)، التأكيد/التجهيز لا يلمس المخزون، أول `delivered` يزيد `sales_count` مرة واحدة و`returned` ينقصه (BR-4) — اختبارات لكل انتقال، منها محاولة `delivered` مرتين لا تضاعف العدّاد.
 - [ ] **T407 P1** حسابات العملاء + العناوين + المفضلة + طلباتي.

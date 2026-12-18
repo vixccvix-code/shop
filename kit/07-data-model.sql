@@ -5,6 +5,16 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;   -- gen_random_uuid()
 CREATE EXTENSION IF NOT EXISTS unaccent;
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 
+-- ============ تصنيف الجداول (قاعدة 6 في 01 §4) ============
+-- كيان  (created_at + updated_at): users, roles, customer_profiles, brands, categories, products, tags,
+--        banners, home_sections, menu_items, static_pages, store_settings, store_identity,
+--        customer_addresses, shipping_zones, coupons, orders
+-- ربط   (PK مركّب، بدون تواقيت): user_roles, role_permissions, product_categories, product_tags
+-- تابع  (ملك الأب، بدون تواقيت): product_images, order_items
+-- سجل   (append-only، created_at فقط): order_status_history, stock_movements, wishlists,
+--        refresh_tokens, audit_logs
+-- قاعدة 7: أي نص قابل للترجمة وبيظهر للعميل له توأم _en (nullable) جنب _ar الإجباري.
+
 -- ============ Enums ============
 CREATE TYPE order_status   AS ENUM ('new','confirmed','processing','out_for_delivery','delivered','cancelled','returned');
 CREATE TYPE banner_placement AS ENUM ('hero','promo_row','campaign');
@@ -14,6 +24,7 @@ CREATE TYPE product_source AS ENUM ('manual','category','brand','tag','newest','
 CREATE TYPE discount_type  AS ENUM ('percent','fixed');
 CREATE TYPE stock_reason   AS ENUM ('order','order_cancel','manual','import','correction','return');
 CREATE TYPE product_status AS ENUM ('draft','published');
+CREATE TYPE banner_token   AS ENUM ('brand_soft','accent_soft','success_soft','warning_soft','danger_soft','neutral_soft','gradient_warm','gradient_cool');   -- BR-8: ألوان البانرات توكنز مش hex
 
 -- ============ Functions ============
 -- BR-6: تطبيع النص العربي (نفس الخوارزمية في C# ArabicNormalizer وبنفس الـ test vectors)
@@ -48,13 +59,17 @@ CREATE TABLE users (
   two_factor_enabled    boolean NOT NULL DEFAULT false,
   lockout_end           timestamptz,
   lockout_enabled       boolean NOT NULL DEFAULT true,
-  access_failed_count   int NOT NULL DEFAULT 0
+  access_failed_count   int NOT NULL DEFAULT 0,
+  created_at            timestamptz NOT NULL DEFAULT now(),
+  updated_at            timestamptz NOT NULL DEFAULT now()
 );
 CREATE TABLE roles (
   id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   name              varchar(256) NOT NULL,
   normalized_name   varchar(256) NOT NULL UNIQUE,
-  concurrency_stamp text
+  concurrency_stamp text,
+  created_at        timestamptz NOT NULL DEFAULT now(),
+  updated_at        timestamptz NOT NULL DEFAULT now()
 );
 CREATE TABLE user_roles (
   user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -130,6 +145,7 @@ CREATE TABLE products (
   slug            varchar(280) NOT NULL UNIQUE,
   brand_id        uuid REFERENCES brands(id),
   short_desc_ar   varchar(500),
+  short_desc_en   varchar(500),
   description_ar  text,
   description_en  text,
   specifications  jsonb NOT NULL DEFAULT '[]',                         -- [{"labelAr":"الخامة","valueAr":"قطن","labelEn":"Material","valueEn":"Cotton"}] → تاب «المواصفات»
@@ -172,6 +188,7 @@ CREATE TABLE product_images (
   url         text NOT NULL,
   thumb_url   text,
   alt_ar      varchar(250),
+  alt_en      varchar(250),
   sort_order  int NOT NULL DEFAULT 0,
   is_main     boolean NOT NULL DEFAULT false
 );
@@ -181,7 +198,9 @@ CREATE TABLE tags (                          -- وسوم: عرض اليوم، ا
   id       uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   code     varchar(60) NOT NULL UNIQUE,      -- flash-sale, best-seller, new
   name_ar  varchar(100) NOT NULL,
-  name_en  varchar(100)
+  name_en  varchar(100),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE TABLE product_tags (
   product_id uuid NOT NULL REFERENCES products(id) ON DELETE CASCADE,
@@ -206,13 +225,17 @@ CREATE INDEX ix_stockmov_product ON stock_movements(product_id, created_at DESC)
 CREATE TABLE banners (
   id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   title_ar     varchar(200),
+  title_en     varchar(200),
   subtitle_ar  varchar(300),
+  subtitle_en  varchar(300),
   button_text_ar varchar(60),
+  button_text_en varchar(60),
   image_desktop_url text NOT NULL,
   image_mobile_url  text,
-  bg_color     varchar(20),                  -- hex اختياري للخلفية/التدرج
+  bg_token     banner_token NOT NULL DEFAULT 'brand_soft',   -- توكن مش hex (BR-8، 11 §8)
   badge_text_ar varchar(80),                 -- «خصم حتى 40%» / «بأسعار تبدأ من 99 ج.م»
-  badge_color  varchar(20),
+  badge_text_en varchar(80),
+  badge_token  banner_token NOT NULL DEFAULT 'danger_soft',
   placement    banner_placement NOT NULL,
   link_type    link_type NOT NULL DEFAULT 'none',
   link_target  varchar(500),                 -- id أو slug أو url حسب النوع
@@ -258,7 +281,9 @@ CREATE TABLE menu_items (                    -- قوائم الهيدر والف
   link_type  link_type NOT NULL DEFAULT 'url',
   link_target varchar(500),
   sort_order int NOT NULL DEFAULT 0,
-  is_active  boolean NOT NULL DEFAULT true
+  is_active  boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
 );
 
 CREATE TABLE static_pages (
@@ -269,6 +294,7 @@ CREATE TABLE static_pages (
   content_ar text,
   content_en text,
   is_published boolean NOT NULL DEFAULT true,
+  created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
@@ -282,11 +308,31 @@ CREATE TABLE contact_messages (
 CREATE TABLE store_settings (                -- key/value
   key   varchar(80) PRIMARY KEY,
   value jsonb NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 -- مفاتيح: store_name, logo_url, theme{brandPrimary,accent,radius}, contact{phone,email,whatsapp}, social{...},
 --         free_shipping_threshold (رقم بالجنيه أو null — المكان الوحيد لحد الشحن المجاني، BR-3), default_seo, numbering_system
 -- العملة مش هنا: ثابتة EGP في الكود (BR-1) وتتسجل في orders.currency.
+
+-- هوية المتجر (BR-8، 11) — سطر واحد، قيود في الـ DB مش في الكود
+CREATE TYPE store_font AS ENUM ('cairo','ibm_plex_sans_arabic','tajawal');
+
+CREATE TABLE store_identity (
+  id              smallint PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  store_name_ar   varchar(80)  NOT NULL,
+  store_name_en   varchar(80),
+  logo_url        text,
+  logo_square_url text,                       -- مولّد من اللوجو (قص مربع) → OG + فافيكون افتراضي
+  favicon_url     text,
+  brand_color     char(7)      NOT NULL DEFAULT '#1F57BE'
+                               CHECK (brand_color ~ '^#[0-9A-Fa-f]{6}$'),
+  font_family     store_font   NOT NULL DEFAULT 'cairo',
+  created_at      timestamptz  NOT NULL DEFAULT now(),
+  updated_at      timestamptz  NOT NULL DEFAULT now()
+);
+-- الـ seed بينشئ السطر ده بقيم 03 الافتراضية، فالمتجر شغال من أول migration.
+-- اللون يُفحص تباين في الـ Application (R1…R5 في 11 §4.2) قبل الحفظ؛ الـ CHECK هنا للصيغة بس.
 
 -- ============ Commerce ============
 CREATE TABLE customer_addresses (
@@ -298,7 +344,9 @@ CREATE TABLE customer_addresses (
   city        varchar(100) NOT NULL,
   area        varchar(100),
   address_line varchar(400) NOT NULL,
-  is_default  boolean NOT NULL DEFAULT false
+  is_default  boolean NOT NULL DEFAULT false,
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  updated_at  timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX ix_addr_user ON customer_addresses(user_id);
 
@@ -308,7 +356,10 @@ CREATE TABLE shipping_zones (
   area          varchar(100),
   fee           numeric(12,2) NOT NULL DEFAULT 0,          -- الحد المجاني مش هنا: store_settings.free_shipping_threshold (BR-3)
   eta_text_ar   varchar(100),
-  is_active     boolean NOT NULL DEFAULT true
+  eta_text_en   varchar(100),
+  is_active     boolean NOT NULL DEFAULT true,
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  updated_at    timestamptz NOT NULL DEFAULT now()
 );
 
 CREATE TABLE coupons (
@@ -322,7 +373,9 @@ CREATE TABLE coupons (
   used_count    int NOT NULL DEFAULT 0,
   starts_at     timestamptz,
   ends_at       timestamptz,
-  is_active     boolean NOT NULL DEFAULT true
+  is_active     boolean NOT NULL DEFAULT true,
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  updated_at    timestamptz NOT NULL DEFAULT now()
 );
 
 CREATE SEQUENCE order_number_seq START 1;
@@ -344,7 +397,7 @@ CREATE TABLE orders (
   subtotal        numeric(12,2) NOT NULL,
   discount_total  numeric(12,2) NOT NULL DEFAULT 0,
   shipping_fee    numeric(12,2) NOT NULL DEFAULT 0,
-  total           numeric(12,2) NOT NULL,
+  total           numeric(12,2) NOT NULL,                   -- نهائي وشامل أي ضريبة؛ مفيش سطر ضريبة في v1 (BR-9)
   coupon_id       uuid REFERENCES coupons(id),
   coupon_code     varchar(40),
   internal_note   text,
@@ -361,6 +414,7 @@ CREATE TABLE order_items (                   -- Snapshot وقت الشراء
   product_id    uuid NOT NULL REFERENCES products(id),
   sku           varchar(60)  NOT NULL,
   name_ar       varchar(250) NOT NULL,
+  name_en       varchar(250),
   image_url     text,
   unit_price    numeric(12,2) NOT NULL,       -- السعر وقت الشراء (بعملة orders.currency)
   list_price    numeric(12,2) NOT NULL,       -- قبل الخصم

@@ -15,7 +15,9 @@ Layer 5  Patterns/Templates ← HomeSection, DataTable page, Form page
 
 التنفيذ: CSS Variables في `tokens.css` + ربطها في `tailwind.config` (`colors: { brand: 'rgb(var(--brand-500) / <alpha-value>)' }`). الوضع الداكن = إعادة تعريف الـ Semantic فقط.
 
-**Theme من الأدمن:** إعدادات المتجر تحتوي `brand_primary`, `brand_accent`, `radius_scale`؛ الـ storefront يقرأها ويحقنها كـ CSS variables في `<html style>` عند SSR.
+**هوية المتجر من الأدمن (BR-8، `11`):** الأدمن بيتحكم في مدخل واحد للون — `store_identity.brand_color`. السيرفر بيشتق منه سلسلة brand-50…900 بمزج ثابت (`BrandPalette.Derive()`)، وبيعدّي بوابة تباين WCAG قبل الحفظ، والـ storefront والأدمن بيحقنوا الناتج كـ CSS variables من الـ SSR في `<head>` قبل أي رسم (مفيش وميض، مفيش طلب ثيم من العميل). الخط العربي كمان من الأدمن (3 عائلات self-hosted).
+
+**اللي مش من الأدمن:** spacing، radius، مقياس الخط، الظلال، الحركة، breakpoints، z-index، السلالم المحايدة والدلالية، accent، توكنز المكوّنات. دي وقت البناء، ولو اتغيّرت لكل متجر تبقى كل حالة في كل component غير قابلة للاختبار وقاعدة «ممنوع قيم حرّة» بلا معنى.
 
 ## 2. Primitive Tokens
 
@@ -29,10 +31,10 @@ Layer 5  Patterns/Templates ← HomeSection, DataTable page, Form page
 | **Warning (كهرماني)** | #FFFBEB | #FEF3C7 | #FDE68A | #FCD34D | #FBBF24 | #F59E0B | #D97706 | #B45309 | #92400E | #78350F |
 | **Neutral** | #F8FAFC | #F1F5F9 | #E2E8F0 | #CBD5E1 | #94A3B8 | #64748B | #475569 | #334155 | #1E293B | #0F172A |
 
-> ملاحظة: القيم دي نقطة بداية مؤقتة (أزرق للأزرار، أحمر لشارات الخصم والأسعار، وردي/بنفسجي لخلفيات العروض، ألوان ناعمة في الداشبورد). عدّلها من هنا فقط حسب هوية متجرك.
+> ملاحظة: القيم دي هي **الافتراضيات وقت البناء**، وسلسلة Brand تحديدًا هي القيمة الافتراضية لـ `store_identity.brand_color` (`#1F57BE`). اللون الفعلي للمتجر بييجي من الأدمن وقت التشغيل وبيولّد السلسلة بنفس خطوات `11` §4.1 — فمتعدّلش السلسلة يدوي عشان تغيّر هوية متجر.
 
 ### Typography
-- **Arabic:** `IBM Plex Sans Arabic` أو `Cairo` أو `Tajawal` (يُختار واحد). Latin: `Inter`.
+- **Arabic:** `Cairo` أو `IBM Plex Sans Arabic` أو `Tajawal` — **يُختار من الأدمن وقت التشغيل** (`store_identity.font_family`، BR-8)، والتلاتة self-hosted (woff2 subset، ≤ 60KB للعائلة). Latin: `Inter`.
 - Fallback: `system-ui, 'Segoe UI', Tahoma, sans-serif`.
 - Scale (px / line-height): `xs 12/16` · `sm 14/20` · `base 16/24` · `lg 18/28` · `xl 20/28` · `2xl 24/32` · `3xl 30/36` · `4xl 36/44`.
 - Weights: 400 / 500 / 600 / 700. الأرقام: `font-variant-numeric: tabular-nums` للأسعار والجداول.
@@ -127,7 +129,7 @@ Button (variants: primary / secondary / outline / ghost / danger / link — size
 - حالات كل شاشة: Loading (Skeleton) · Empty · Error · Success — إجباري.
 
 ## 6. قواعد التوسّع (Scalability Rules)
-1. **ممنوع** القيم الحرّة: كل لون/مسافة/radius من Token. ESLint rule تمنع hex داخل `className`/styles.
+1. **ممنوع** القيم الحرّة: كل لون/مسافة/radius من Token. ESLint rule تمنع hex داخل `className`/styles. الاستثناء الوحيد: لون الهوية الواحد القادم من `store_identity` (BR-8)، وألوان البانرات بقت **توكنز** (`bgToken`/`badgeToken`) مش hex — `11` §8.
 2. Component جديد = ملف + Story (Storybook) + حالاته + اختبار بصري.
 3. كل Component يقبل `className` و `variant` عبر `cva` (class-variance-authority) — إضافة variant لا تكسر القديم.
 4. أي نمط يتكرر ≥ 3 مرات يتحول Pattern في `packages/ui`.
@@ -136,6 +138,7 @@ Button (variants: primary / secondary / outline / ghost / danger / link — size
 7. الصور: نسب ثابتة (`1:1` منتجات، `3:1` Hero ديسكتوب، `1.2:1` Hero موبايل، `2:1` Promo) وتُعرّف Tokens `aspect-*`.
 8. الـ i18n: كل نص من ملفات ترجمة، لا نص مكتوب داخل component.
 9. **المال (BR-1):** دالة واحدة `formatMoney(amount, currency = 'EGP')` في `packages/ui` (على `Intl.NumberFormat('ar-EG', { style:'currency', currency })`) → «٩٩٫٠٠ ج.م» أو بأرقام لاتينية حسب `numbering_system`. ممنوع تنسيق أسعار يدوي أو كتابة «ج.م» كنص داخل component. الطلبات تمرّر `order.currency`، والكتالوج يستخدم الافتراضي EGP.
+10. **بوابة التباين:** أي component جديد بيتحقق على السلسلة المشتقة من لون الهوية (R1…R5 في `11` §4.2) في الوضع الفاتح والغامق، مش على اللون الافتراضي — اختبار التباين جزء من Definition of Done (`01` §7).
 
 ## 7. هيكل الـ package
 

@@ -4,7 +4,7 @@
 
 ```
 shop/
-├── specs/                         # ملفات الـ spec kit دي
+├── specs/                         # ملفات الـ spec kit (بتتنقل من kit/ زي ما هي في T001)
 ├── frontend/                      # ← الفرونت
 │   ├── apps/
 │   │   ├── storefront/            # Next.js — المتجر (SSR/ISR، SEO)
@@ -66,6 +66,7 @@ shop/
 - **Background jobs:** Hosted Services أو Hangfire (v1: تفعيل/إخفاء البانرز المجدولة، تنبيهات المخزون).
 - **Search:** `pg_trgm` على عمود `search_text` المُطبَّع بـ `normalize_ar()` (BR-6: `ة→ه`، `ى→ي`، `أإآ→ا`، حذف التشكيل/التطويل). نفس التطبيع في `ArabicNormalizer` (C#) على كلمة البحث قبل الاستعلام، ونفس الـ test vectors للاتنين. `unaccent` للاتيني فقط.
 - **Identity:** `IdentityUser<Guid>` / `IdentityRole<Guid>` + `UseSnakeCaseNamingConvention()` (BR-7).
+- **Store identity & theming (BR-8، `11`):** سطر واحد في `store_identity` → `BrandPalette.Derive()` بيطلع brand-50…900 → الـ root layout في التطبيقين (storefront + admin) بيحقن `<style id="store-theme">` + كلاس الخط في `<head>` وقت SSR، فمفيش وميض. كاش `settings:public` في `IMemoryCache`، وفي المتجر `revalidate: 60` + tag `settings`، و`POST {STOREFRONT_URL}/internal/revalidate` عند الحفظ (≤ 60ث). الخطوط في `packages/ui/src/tokens/fonts/` (3 عائلات woff2 subset).
 - **Inventory & stats:** المخزون يُخصم عند إنشاء الطلب ويرجع عند الإلغاء (BR-2)، و`sales_count` يتحدث عند `delivered` (BR-4) — كلاهما داخل Transaction تغيير الحالة.
 - **Concurrency:** `xmin` كـ concurrency token على `products`؛ خصم المخزون بـ `UPDATE ... SET stock = stock - @q WHERE id=@id AND stock >= @q` داخل Transaction.
 - **Order numbers:** Sequence في Postgres (`order_number_seq`) بصيغة `ORD-2026-000123`.
@@ -76,7 +77,7 @@ shop/
 - JWT قصير العمر + Refresh rotation + إبطال عند تسجيل الخروج.
 - Authorization بـ Policies من الصلاحيات (`products.write` …).
 - Rate limiting (`AddRateLimiter`) على `/auth/*` و `/orders`.
-- رفع الملفات: تحقق من النوع والحجم (≤ 5MB) وإعادة ترميز الصور.
+- رفع الملفات: تحقق من النوع والحجم (≤ 5MB) وإعادة ترميز الصور. اللوجو والفافيكون قواعدهم أضيق (≤ 512KB و≤ 100KB، عرض ≤ 1200px)، وSVG يتعقّم قبل التخزين (ممنوع `script`/`foreignObject`/مراجع خارجية).
 - OWASP: Input validation، Output encoding، Security headers، HTTPS only.
 
 ## 5. البيئات والـ DevOps

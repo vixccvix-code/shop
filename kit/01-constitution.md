@@ -20,6 +20,7 @@
 | Frontend API client | يتولّد تلقائيًا من OpenAPI (orval أو openapi-typescript) |
 | Storage للصور | S3-compatible (MinIO محليًا) أو wwwroot/uploads في أول مرحلة، خلف interface `IFileStorage` |
 | Container | Docker + docker-compose (db, api, storefront, admin) |
+| هوية المتجر | وقت التشغيل من الأدمن: الاسم (ع/E)، اللوجو، الفافيكون، **لون أساسي واحد**، الخط العربي (3 خطوط مقفولة) — BR-8. والباقي توكنز وقت البناء |
 
 ## 3. النطاق
 
@@ -34,14 +35,17 @@
 3. كل endpoint للأدمن تحت `/api/v1/admin/*` وعليه `[Authorize(Roles="Admin,Staff")]` + Policy بالصلاحية. والعام تحت `/api/v1/*`.
 4. الأسعار `numeric(12,2)` والعملة **جنيه مصري (EGP)** ثابتة في كود الـ Domain (`Currency.Egp`) — مش إعداد من الأدمن. التفاصيل في §6 (BR-1).
 5. **Soft delete** (`IsDeleted`) للمنتجات والأقسام والبانرز؛ الطلبات لا تُحذف أبدًا.
-6. كل جدول فيه `Id (uuid)`, `CreatedAt`, `UpdatedAt`.
-7. نصوص قابلة للترجمة تتخزن في أعمدة `*_ar` و `*_en` (مثل `name_ar`, `name_en`).
+6. **المفاتيح والتواقيت** — تلات بنود، والسكيما في `07` ملتزمة بيهم حرفيًا:
+   1. كل جدول له مفتاح أساسي. الكيانات = `id uuid` بـ `gen_random_uuid()`. الاستثناء الوحيد: السجل الـ append-only عالي الحجم (`audit_logs`) يجوز له `bigserial`.
+   2. كل **جدول كيان** (بيتعمل/بيتعدّل من الأدمن أو الـ API وليه هوية مستقلة) فيه `created_at` و `updated_at` من نوع `timestamptz`.
+   3. **جداول الربط** (`product_categories`, `product_tags`, `user_roles`, `role_permissions`) و**المجموعات التابعة** (`product_images`, `order_items`) و**السجلات append-only** (`order_status_history`, `stock_movements`, `audit_logs`, `refresh_tokens`) مستثناة من `updated_at`، وبتاخد `created_at` بس لما وقت الإنشاء نفسه معلومة (`order_status_history`, `stock_movements`, `wishlists`, `refresh_tokens`, `audit_logs`). تصنيف كل جدول مكتوب في رأس `07`.
+7. **التعريب/الإنجليزي:** أي عمود نص قابل للترجمة وبيظهر للعميل ليه توأم `*_en` (nullable) جنب `*_ar` الإجباري — بدون استثناء لجدول محتوى. العربي هو المصدر، ولو الإنجليزي فاضي يرجع العربي وقت القراءة (`Accept-Language`). واجهة v1 عربية بس، والسكيما جاهزة للإنجليزي من أول يوم.
 8. تعديل المخزون يتم داخل Transaction + `xmin`/RowVersion للحماية من التعارض (لا overselling).
 9. لا أسرار في الريبو — `appsettings` + env vars.
 10. كل PR يحتوي اختبارات: Unit للـ Domain/Application، Integration للـ API (Testcontainers + Postgres).
 
 ## 5. قواعد الواجهة
-- **ممنوع** أي لون/مسافة/خط/ظل مكتوب Hardcoded في الـ components. كله من Design Tokens (`03-design-system.md`).
+- **ممنوع** أي لون/مسافة/خط/ظل مكتوب Hardcoded في الـ components. كله من Design Tokens (`03-design-system.md`). الاستثناء الوحيد في النظام كله: `store_identity.brand_color` — مدخل واحد من الأدمن بيعدّي بوابة تباين وبيولّد سلسلة brand-* (BR-8). أي لون تاني من الأدمن (بانرات مثلًا) يبقى **مرجع توكن** مش قيمة hex.
 - RTL أولًا: استخدم Logical Properties (`ms-`, `me-`, `ps-`, `pe-`, `start`, `end`) ولا تستخدم `left/right`.
 - Responsive: mobile-first. نقاط الكسر: 360 / 768 / 1024 / 1280 / 1536.
 - Accessibility: تباين WCAG AA، focus واضح، `aria-label` بالعربي.
@@ -60,9 +64,12 @@
 | **BR-5 الـ API** | كل المسارات تحت `/api/v1` (عام) و`/api/v1/admin` (أدمن). أي إشارة لمسار من غير `/api/v1` تعتبر اختصار للقراءة فقط. |
 | **BR-6 البحث العربي** | نفس خوارزمية التطبيع في مكانين: دالة SQL `normalize_ar()` وكلاس C# `ArabicNormalizer`: حذف التشكيل والتطويل، `أ/إ/آ/ٱ → ا`، **`ة → ه`**، **`ى → ي`**، الأرقام الهندية → لاتينية، lowercase. تُطبَّق على `search_text` عند الحفظ وعلى `q` عند البحث. نفس test vectors للاتنين. |
 | **BR-7 الهوية** | مفاتيح Identity كلها `uuid`/`Guid` وجداولها snake_case (`users`, `roles`, `user_roles`). |
+| **BR-8 هوية المتجر** | اسم المتجر (ع/E)، اللوجو، الفافيكون، **لون أساسي واحد**، والخط العربي (من 3 خطوط مقفولة) تُدار من الأدمن وقت التشغيل في جدول `store_identity`. اللون بيدخل بوابة تباين WCAG AA (R1…R5) ويتفشل بـ `422 identity.contrast_failed` + لون مقترح، وسلسلة brand-50…900 تُشتق منه في السيرفر بمزج ثابت، وتُحقن CSS variables من الـ SSR بدون وميض. الباقي (مسافات، radii، مقياس الخط، ظلال، حركة، breakpoints، accent، السلالم المحايدة) وقت البناء. التفاصيل في `11-store-identity.md`. |
+| **BR-9 الضريبة (مؤجلة)** | الضريبة **خارج نطاق v1 بقرار صريح**. الأسعار نهائية وشاملة أي ضريبة، ومفيش سطر ضريبة ولا عمود `tax_*` في `orders`، ولا حساب ضريبة في `POST /orders` ولا في الفاتورة. لو دخلت بعدين: `orders.tax_total` + snapshot لنسبة الضريبة + تعديل الفاتورة + قرار «الأسعار شاملة ولا لا» — وده تغيير سكيما مش إعداد. |
 
 ## 7. تعريف "تم" (Definition of Done)
 - Endpoint موثّق في Swagger وله اختبار.
 - الشاشة مطابقة للـ Design System ومجربة على موبايل + ديسكتوب + RTL.
 - لا warnings في build/lint.
 - Migration مُضافة ومجرّبة على DB فاضية.
+- أي component جديد متحقق على **السلسلة المشتقة** من لون الهوية (فاتح + غامق)، مش على اللون الافتراضي بس.

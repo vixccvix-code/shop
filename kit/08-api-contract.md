@@ -18,7 +18,7 @@
 | GET | `/categories/tree` | شجرة الأقسام للـ Mega Menu |
 | GET | `/brands` | البراندات |
 | GET | `/pages/{slug}` | صفحة ثابتة |
-| GET | `/settings/public` | اسم المتجر، لوجو، Theme، تواصل، `freeShippingThreshold` (للعرض فقط؛ العملة ثابتة EGP) |
+| GET | `/settings/public` | `identity` (اسم المتجر، لوجو، فافيكون، `brandColor`، `brandScale` 50…900، `fontFamily`)، `freeShippingThreshold`، تواصل (العملة ثابتة EGP). كاش 60ث + revalidate عند الحفظ (BR-8) |
 | POST | `/contact` | رسالة اتصل بنا |
 
 مثال `GET /home`:
@@ -26,7 +26,7 @@
 {
   "sections": [
     { "id":"…","type":"hero_slider","title":null,
-      "banners":[{ "id":"…","imageDesktopUrl":"…","imageMobileUrl":"…","title":"تشكيلة الموسم الجديدة","buttonText":"تسوق الآن","badgeText":"بأسعار تبدأ من 99 ج.م","bgColor":"#F9CFE8","link":{"type":"category","target":"new-arrivals"} }] },
+      "banners":[{ "id":"…","imageDesktopUrl":"…","imageMobileUrl":"…","title":"تشكيلة الموسم الجديدة","buttonText":"تسوق الآن","badgeText":"بأسعار تبدأ من 99 ج.م","bgToken":"accent_soft","link":{"type":"category","target":"new-arrivals"} }] },
     { "id":"…","type":"product_carousel","title":"روتينك اليومي بأقل سعر","seeAllLink":"/plp/flash-sales",
       "products":[ /* ProductCard[] */ ] }
   ]
@@ -67,7 +67,7 @@
 ```
 الـ Response `201`: `{ orderNumber, total, currency: "EGP", status }`.
 أخطاء: `stock.insufficient` (يرجع الأصناف المتأثرة)، `coupon.invalid`, `shipping.unavailable`.
-السيرفر **يعيد حساب كل الأسعار** (والشحن المجاني) ولا يثق بأي سعر من العميل، ويسجّل `orders.currency = 'EGP'`، ويخصم المخزون داخل Transaction واحدة (BR-1, BR-2, BR-3).
+السيرفر **يعيد حساب كل الأسعار** (والشحن المجاني) ولا يثق بأي سعر من العميل، ويسجّل `orders.currency = 'EGP'`، ويخصم المخزون داخل Transaction واحدة (BR-1, BR-2, BR-3). **مفيش ضريبة**: `total` نهائي وشامل أي ضريبة، ومفيش حقل `tax` (BR-9).
 
 ### الحساب (Customer)
 | Method | Path |
@@ -131,6 +131,8 @@ GET `/admin/inventory` · PATCH `/admin/inventory/{productId}` `{delta|setTo, re
 | PUT/DELETE | `/admin/home/sections/{id}` |
 | PUT | `/admin/home/sections/reorder` `{ids:[…]}` |
 | POST | `/admin/home/publish` (يمسح الكاش + يستدعي revalidate للمتجر) |
+
+body البانر: `bgToken` و `badgeToken` من `banner_token` (`brand_soft|accent_soft|success_soft|warning_soft|danger_soft|neutral_soft|gradient_warm|gradient_cool`) — **مفيش hex من الأدمن** (BR-8، `11` §8).
 | GET | `/admin/home/preview` (نفس شكل `/home` لكن يشمل الغير منشور) |
 
 ### Orders (`orders.read/manage`)
@@ -147,7 +149,12 @@ GET `/admin/orders` (status, from, to, q) · GET `/admin/orders/{id}` · POST `/
 - `/admin/menus/{code}` (GET, PUT كامل الشجرة)
 - `/admin/pages` (CRUD)
 - `/admin/messages` (GET, PATCH read)
-- `/admin/settings` (GET, PUT بالمفاتيح) · POST `/admin/settings/logo`
+- `/admin/settings` (GET → `{identity, general}`؛ PUT بالمفاتيح لـ `general` فقط)
+- `/admin/settings/identity` (PUT — `settings.write`) — body `{storeNameAr, storeNameEn, logoUrl?, faviconUrl?, brandColor, fontFamily}` → `200` بالهوية + `brandScale`، أو `422`:
+  `identity.store_name_required` · `identity.brand_color_format` · `identity.contrast_failed` (فيه `errors.rules[]{rule,ratio,required}` و `suggestedBrandColor`) · `identity.font_unknown`
+- `/admin/settings/identity/preview` (POST — نفس الـ body بدون حفظ) → `{brandScale, contrast:{pass, rules[]}, suggestedBrandColor}` — دي اللي بتغذي المعاينة الحية
+- `/admin/settings/identity/logo` · `/admin/settings/identity/favicon` (POST multipart) · `DELETE .../logo` (يرجع للـ wordmark)
+- كل حفظ ناجح: صف `audit_logs` (`entity='store_identity'`) + إبطال كاش `settings:public` + revalidate للمتجر.
 - `/admin/users` (CRUD staff) · `/admin/roles` (GET, PUT permissions)
 - `/admin/audit-logs`
 - `/admin/reports/sales|products|inventory?from=&to=` (+ `/export`)
