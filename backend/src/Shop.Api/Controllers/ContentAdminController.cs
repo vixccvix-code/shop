@@ -64,6 +64,12 @@ public sealed class ContentAdminController(ISender sender) : ControllerBase
     public async Task<IActionResult> MarkRead(Guid id, CancellationToken cancellationToken) =>
         await sender.Send(new MarkContactMessageReadCommand(id), cancellationToken) ? NoContent() : NotFound();
 
+    /// <summary>The footer's contact block, read by the storefront's own render.</summary>
+    [HttpGet("settings/contact")]
+    [AllowAnonymous]
+    public async Task<ActionResult<Shop.Application.Settings.ContactSettings>> PublicContact(CancellationToken cancellationToken) =>
+        Ok(await sender.Send(new Shop.Application.Settings.GetContactSettingsQuery(), cancellationToken));
+
     [HttpGet("admin/settings/contact")]
     [Authorize(Policy = "settings.write")]
     public async Task<ActionResult<Shop.Application.Settings.ContactSettings>> Contact(CancellationToken cancellationToken) =>

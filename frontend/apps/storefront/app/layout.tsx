@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { buildThemeCss, fetchPublicIdentity, fontClassName, fontPreloadHref } from '@/lib/theme';
-import { fetchCategoryTree, fetchMenu } from '@/lib/catalog';
+import { fetchCategoryTree, fetchContact, fetchMenu } from '@/lib/catalog';
 import { BottomNav } from '@/components/bottom-nav';
 import { CartProvider } from '@/components/cart-provider';
 import { CartDrawer } from '@/components/cart-drawer';
@@ -23,12 +23,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [identity, categories, headerMenu, footerOne, footerTwo] = await Promise.all([
+  const [identity, categories, headerMenu, footerOne, footerTwo, contact] = await Promise.all([
     fetchPublicIdentity(),
     fetchCategoryTree(),
     fetchMenu('header'),
     fetchMenu('footer_1'),
-    fetchMenu('footer_2')
+    fetchMenu('footer_2'),
+    fetchContact()
   ]);
 
   return (
@@ -41,7 +42,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <CartProvider>
           <SiteHeader identity={identity} categories={categories} menu={headerMenu} />
           <div className="flex-1 pb-16 md:pb-0">{children}</div>
-          <SiteFooter identity={identity} categories={categories} footerOne={footerOne} footerTwo={footerTwo} />
+          <SiteFooter identity={identity} categories={categories} footerOne={footerOne} footerTwo={footerTwo} contact={contact} />
           <BottomNav />
           <CartDrawer />
         </CartProvider>

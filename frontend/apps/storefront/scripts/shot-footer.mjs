@@ -1,0 +1,11 @@
+import { chromium } from 'playwright-core';
+const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+const page = await browser.newPage({ viewport: { width: 1360, height: 900 } });
+await page.goto('http://localhost:3000/', { waitUntil: 'domcontentloaded', timeout: 20000 });
+const footer = page.locator('footer');
+await footer.scrollIntoViewIfNeeded();
+await page.waitForTimeout(600);
+await footer.screenshot({ path: '/downloads/ui-shots/storefront-footer.png' });
+const text = await footer.innerText();
+console.log('footer text:', text.replace(/\n/g, ' | ').slice(0, 300));
+await browser.close();

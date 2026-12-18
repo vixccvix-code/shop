@@ -62,3 +62,23 @@ export function menuHref(item: MenuNode): string {
       return '#';
   }
 }
+
+/** T504: the contact block the footer shows, read from the settings table the admin writes. */
+export type ContactBlock = { phone: string | null; whatsApp: string | null; email: string | null; address: string | null; workingHours: string | null };
+
+export async function fetchContact(): Promise<ContactBlock> {
+  const empty: ContactBlock = { phone: null, whatsApp: null, email: null, address: null, workingHours: null };
+
+  try {
+    const response = await fetch(`${apiBaseUrl}/api/v1/settings/contact`, { next: { revalidate: 60, tags: ['settings'] } });
+
+    if (!response.ok) {
+      return empty;
+    }
+
+    return (await response.json()) as ContactBlock;
+  } catch {
+    // A footer without a phone number is worse than a footer that waits, but it is not worth a blank page.
+    return empty;
+  }
+}

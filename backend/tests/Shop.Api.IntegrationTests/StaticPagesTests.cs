@@ -143,6 +143,10 @@ public sealed class StaticPagesTests : IClassFixture<ShopApiFactory>, IAsyncLife
         var after = (await cleared.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("phone").GetString();
         Assert.Null(after);
 
+        // The footer reads the same block without a session: it is what the storefront renders.
+        var publicRead = await _factory.CreateClient().GetAsync("/api/v1/settings/contact");
+        Assert.Equal(HttpStatusCode.OK, publicRead.StatusCode);
+
         await using var database = NewContext();
         await database.StoreSettings.Where(setting => setting.Key == "contact").ExecuteDeleteAsync();
     }
