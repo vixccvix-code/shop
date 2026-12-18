@@ -162,6 +162,35 @@ public sealed class OrderCreationTests : IClassFixture<ShopApiFactory>, IAsyncLi
     }
 
     [Fact]
+    public async Task The_stored_money_reconciles_for_an_order_with_a_coupon()
+    {
+        var productId = await SeedProductAsync(stock: 5, price: 450m, salePrice: 360m);
+
+        var created = await (await _factory.CreateClient().PostAsJsonAsync("/api/v1/orders", Body(productId, 1, _couponCode)))
+            .Content.ReadFromJsonAsync<JsonElement>();
+
+        await using var database = NewContext();
+        var order = await database.Orders.Include(entry => entry.Items)
+            .FirstAsync(entry => entry.OrderNumber == created.GetProperty("orderNumber").GetString());
+        _orders.Add(order.Id);
+
+        // The four stored figures have to be one story: products less discount plus shipping is the total,
+        // and the discount is the product's own saving plus the coupon's.
+        var linesTotal = order.Items.Sum(item => item.UnitPrice * item.Quantity);
+        var productSaving = order.Items.Sum(item => (item.ListPrice - item.UnitPrice) * item.Quantity);
+        var couponSaving = order.DiscountTotal - productSaving;
+
+        Assert.Equal(450m, order.Subtotal);
+        Assert.Equal(90m, productSaving);
+        Assert.Equal(36m, couponSaving);
+        Assert.Equal(126m, order.DiscountTotal);
+        Assert.Equal(order.Subtotal - order.DiscountTotal + order.ShippingFee, order.Total);
+        Assert.Equal(364m, order.Total);
+        Assert.Equal(linesTotal, order.Subtotal - productSaving);
+        Assert.Equal(order.Total, created.GetProperty("total").GetDecimal());
+    }
+
+    [Fact]
     public async Task A_line_beyond_stock_fails_the_whole_order_and_moves_nothing()
     {
         var plenty = await SeedProductAsync(stock: 10, price: 100m, salePrice: 100m);

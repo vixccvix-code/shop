@@ -122,6 +122,29 @@ public sealed class AdminOrderStatusTests : IClassFixture<ShopApiFactory>, IAsyn
     }
 
     [Fact]
+    public async Task The_admin_detail_figures_reconcile_with_each_other()
+    {
+        var client = await AdminApiClient.CreateAsync(_factory);
+        var detail = await (await client.GetAsync($"/api/v1/admin/orders/{_orderId}")).Content.ReadFromJsonAsync<JsonElement>();
+
+        var subtotal = detail.GetProperty("subtotal").GetDecimal();
+        var discount = detail.GetProperty("discountTotal").GetDecimal();
+        var shipping = detail.GetProperty("shippingFee").GetDecimal();
+        var total = detail.GetProperty("total").GetDecimal();
+
+        // What the screen shows has to be arithmetic a person can follow: products less discount plus
+        // shipping is the total, and the lines add up to products less the product's own discount.
+        Assert.Equal(subtotal - discount + shipping, total);
+
+        var items = detail.GetProperty("items").EnumerateArray().ToList();
+        var lineSum = items.Sum(item => item.GetProperty("lineTotal").GetDecimal());
+        var listSum = items.Sum(item => item.GetProperty("listPrice").GetDecimal() * item.GetProperty("quantity").GetInt32());
+
+        Assert.Equal(listSum, subtotal);
+        Assert.Equal(subtotal - discount, lineSum);
+    }
+
+    [Fact]
     public async Task A_cancel_puts_the_stock_back_and_confirm_does_not()
     {
         var client = await AdminApiClient.CreateAsync(_factory);
