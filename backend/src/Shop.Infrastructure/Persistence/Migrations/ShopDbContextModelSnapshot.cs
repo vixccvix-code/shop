@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 using Shop.Domain.Catalog;
+using Shop.Domain.Content;
 using Shop.Domain.Inventory;
 using Shop.Domain.System;
 using Shop.Infrastructure.Persistence;
@@ -23,8 +24,12 @@ namespace Shop.Infrastructure.Persistence.Migrations
                 .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "banner_placement", new[] { "campaign", "hero", "promo_row" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "banner_token", new[] { "accent_soft", "brand_soft", "danger_soft", "gradient_cool", "gradient_warm", "neutral_soft", "success_soft", "warning_soft" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "discount_type", new[] { "fixed", "percent" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "link_type", new[] { "brand", "category", "none", "page", "product", "url" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "product_status", new[] { "draft", "published" });
+            NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "section_type", new[] { "brand_strip", "campaign_banner", "category_strip", "hero_slider", "html", "product_carousel", "promo_banner_row" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "stock_reason", new[] { "correction", "import", "manual", "order", "order_cancel", "return" });
             NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "store_font", new[] { "cairo", "ibm_plex_sans_arabic", "tajawal" });
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -635,6 +640,269 @@ namespace Shop.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("ix_tags_code");
 
                     b.ToTable("tags", (string)null);
+                });
+
+            modelBuilder.Entity("Shop.Domain.Content.Banner", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("BadgeTextAr")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("badge_text_ar");
+
+                    b.Property<string>("BadgeTextEn")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)")
+                        .HasColumnName("badge_text_en");
+
+                    b.Property<BannerToken>("BadgeToken")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("banner_token")
+                        .HasDefaultValue(BannerToken.DangerSoft)
+                        .HasColumnName("badge_token");
+
+                    b.Property<BannerToken>("BgToken")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("banner_token")
+                        .HasDefaultValue(BannerToken.BrandSoft)
+                        .HasColumnName("bg_token");
+
+                    b.Property<string>("ButtonTextAr")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("button_text_ar");
+
+                    b.Property<string>("ButtonTextEn")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("button_text_en");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<DateTimeOffset?>("EndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ends_at");
+
+                    b.Property<string>("ImageDesktopUrl")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("image_desktop_url");
+
+                    b.Property<string>("ImageMobileUrl")
+                        .HasColumnType("text")
+                        .HasColumnName("image_mobile_url");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<string>("LinkTarget")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("link_target");
+
+                    b.Property<LinkType>("LinkType")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("link_type")
+                        .HasDefaultValue(LinkType.None)
+                        .HasColumnName("link_type");
+
+                    b.Property<BannerPlacement>("Placement")
+                        .HasColumnType("banner_placement")
+                        .HasColumnName("placement");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<DateTimeOffset?>("StartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("starts_at");
+
+                    b.Property<string>("SubtitleAr")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("subtitle_ar");
+
+                    b.Property<string>("SubtitleEn")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("subtitle_en");
+
+                    b.Property<string>("TitleAr")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title_ar");
+
+                    b.Property<string>("TitleEn")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title_en");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("Id")
+                        .HasName("pk_banners");
+
+                    b.HasIndex("Placement", "SortOrder")
+                        .HasDatabaseName("ix_banners_place")
+                        .HasFilter("is_deleted = false");
+
+                    b.ToTable("banners", (string)null);
+                });
+
+            modelBuilder.Entity("Shop.Domain.Content.HomeSection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Config")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasDefaultValue("{}")
+                        .HasColumnName("config");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<DateTimeOffset?>("EndsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("ends_at");
+
+                    b.Property<bool>("IsVisible")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_visible");
+
+                    b.Property<string>("SeeAllLink")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("see_all_link");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<DateTimeOffset?>("StartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("starts_at");
+
+                    b.Property<string>("TitleAr")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title_ar");
+
+                    b.Property<string>("TitleEn")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("title_en");
+
+                    b.Property<SectionType>("Type")
+                        .HasColumnType("section_type")
+                        .HasColumnName("type");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("Id")
+                        .HasName("pk_home_sections");
+
+                    b.HasIndex("SortOrder")
+                        .HasDatabaseName("ix_home_sections_order");
+
+                    b.ToTable("home_sections", (string)null);
+                });
+
+            modelBuilder.Entity("Shop.Domain.Content.MenuItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("LabelAr")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("label_ar");
+
+                    b.Property<string>("LabelEn")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("label_en");
+
+                    b.Property<string>("LinkTarget")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("link_target");
+
+                    b.Property<LinkType>("LinkType")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("link_type")
+                        .HasDefaultValue(LinkType.Url)
+                        .HasColumnName("link_type");
+
+                    b.Property<string>("MenuCode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("menu_code");
+
+                    b.Property<Guid?>("ParentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("parent_id");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer")
+                        .HasColumnName("sort_order");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("Id")
+                        .HasName("pk_menu_items");
+
+                    b.HasIndex("ParentId")
+                        .HasDatabaseName("ix_menu_items_parent_id");
+
+                    b.ToTable("menu_items", (string)null);
                 });
 
             modelBuilder.Entity("Shop.Domain.Content.StaticPage", b =>
@@ -1315,6 +1583,17 @@ namespace Shop.Infrastructure.Persistence.Migrations
                         .HasConstraintName("fk_product_tags_tags_tag_id");
                 });
 
+            modelBuilder.Entity("Shop.Domain.Content.MenuItem", b =>
+                {
+                    b.HasOne("Shop.Domain.Content.MenuItem", "Parent")
+                        .WithMany("Children")
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_menu_items_menu_items_parent_id");
+
+                    b.Navigation("Parent");
+                });
+
             modelBuilder.Entity("Shop.Domain.Inventory.StockMovement", b =>
                 {
                     b.HasOne("Shop.Domain.Catalog.Product", null)
@@ -1357,6 +1636,11 @@ namespace Shop.Infrastructure.Persistence.Migrations
                     b.Navigation("Images");
 
                     b.Navigation("Tags");
+                });
+
+            modelBuilder.Entity("Shop.Domain.Content.MenuItem", b =>
+                {
+                    b.Navigation("Children");
                 });
 #pragma warning restore 612, 618
         }

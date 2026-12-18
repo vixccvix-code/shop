@@ -32,6 +32,12 @@ public sealed class ShopDbContext(DbContextOptions<ShopDbContext> options)
 
     public DbSet<StaticPage> StaticPages => Set<StaticPage>();
 
+    public DbSet<Banner> Banners => Set<Banner>();
+
+    public DbSet<HomeSection> HomeSections => Set<HomeSection>();
+
+    public DbSet<MenuItem> MenuItems => Set<MenuItem>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
