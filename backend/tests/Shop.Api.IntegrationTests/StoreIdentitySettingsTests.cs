@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Shop.Api.IntegrationTests;
@@ -145,14 +146,21 @@ public sealed class StoreIdentitySettingsTests : IClassFixture<ShopApiFactory>, 
 
         using var scope = _factory.Services.CreateScope();
         var database = scope.ServiceProvider.GetRequiredService<Shop.Infrastructure.Persistence.ShopDbContext>();
-        var audit = database.AuditLogs
+
+        // Scoped to this save rather than to the newest store_identity row: another test class saving the
+        // identity in parallel would otherwise be the row this reads.
+        var identityChanges = await database.AuditLogs
             .Where(log => log.Entity == "store_identity")
             .OrderByDescending(log => log.Id)
-            .FirstOrDefault();
+            .Select(log => new { log.Action, log.Changes })
+            .ToListAsync();
+
+        // changes is jsonb, so the row this test wrote is found by its own marker rather than by position:
+        // another test class saving the identity in parallel would otherwise be the newest row.
+        var audit = identityChanges.FirstOrDefault(row => row.Changes.Contains("tajawal"));
 
         Assert.NotNull(audit);
         Assert.Equal("update", audit!.Action);
-        Assert.Contains("tajawal", audit.Changes);
         Assert.Contains("before", audit.Changes);
     }
 }

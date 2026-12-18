@@ -78,9 +78,6 @@ public sealed class AuditLogTests : IClassFixture<ShopApiFactory>, IAsyncLifetim
         });
         Assert.Equal(HttpStatusCode.Created, first.StatusCode);
 
-        await using var before = NewContext();
-        var countBefore = await before.AuditLogs.CountAsync();
-
         // A duplicate slug is a refusal the handler makes, so it exercises the same path a validation
         // failure would: the request did not change anything, so nothing may be logged.
         var refused = await client.PostAsJsonAsync("/api/v1/admin/categories", new
@@ -93,8 +90,17 @@ public sealed class AuditLogTests : IClassFixture<ShopApiFactory>, IAsyncLifetim
         });
         Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
 
+        // The count is scoped to this test's own slug rather than to the whole table: test classes run in
+        // parallel, so another class's admin mutation would move a global count between the two reads and
+        // fail this assertion for a reason that has nothing to do with refusals.
         await using var after = NewContext();
-        Assert.Equal(countBefore, await after.AuditLogs.CountAsync());
+        var categoryChanges = await after.AuditLogs
+            .Where(log => log.Entity == "categories")
+            .Select(log => log.Changes)
+            .ToListAsync();
+
+        // changes is jsonb, so the substring match happens here rather than in SQL.
+        Assert.Equal(1, categoryChanges.Count(changes => changes.Contains(_slug)));
     }
 
     [Fact]
