@@ -188,6 +188,39 @@ public sealed class OrderCreationTests : IClassFixture<ShopApiFactory>, IAsyncLi
     }
 
     [Fact]
+    public async Task Tracking_needs_the_order_number_and_the_phone_together()
+    {
+        var productId = await SeedProductAsync(stock: 4, price: 200m, salePrice: 200m);
+        var created = await (await _factory.CreateClient().PostAsJsonAsync("/api/v1/orders", Body(productId, 1)))
+            .Content.ReadFromJsonAsync<JsonElement>();
+
+        var orderNumber = created.GetProperty("orderNumber").GetString()!;
+
+        await using (var database = NewContext())
+        {
+            var id = await database.Orders.Where(order => order.OrderNumber == orderNumber).Select(order => order.Id).FirstAsync();
+            _orders.Add(id);
+        }
+
+        var client = _factory.CreateClient();
+
+        var withPhone = await client.GetAsync($"/api/v1/orders/track?orderNumber={orderNumber}&phone=01146606441");
+        Assert.Equal(HttpStatusCode.OK, withPhone.StatusCode);
+
+        var body = await withPhone.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("new", body.GetProperty("status").GetString());
+        Assert.Equal(1, body.GetProperty("items").GetArrayLength());
+
+        // The number alone must not open someone else's order.
+        var wrongPhone = await client.GetAsync($"/api/v1/orders/track?orderNumber={orderNumber}&phone=01000000000");
+        Assert.Equal(HttpStatusCode.NotFound, wrongPhone.StatusCode);
+
+        // Nor with a formatted phone that differs only in punctuation: digits are compared, so this works.
+        var formatted = await client.GetAsync($"/api/v1/orders/track?orderNumber={orderNumber}&phone=0114-660-6441");
+        Assert.Equal(HttpStatusCode.OK, formatted.StatusCode);
+    }
+
+    [Fact]
     public async Task An_unknown_coupon_is_refused_and_no_order_is_written()
     {
         var productId = await SeedProductAsync(stock: 3, price: 100m, salePrice: 100m);

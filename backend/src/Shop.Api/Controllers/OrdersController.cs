@@ -44,6 +44,21 @@ public sealed class OrdersController(ISender sender) : ControllerBase
                 ["unavailableProductIds"] = result.UnavailableProductIds
             });
     }
+
+    /// <summary>08 line 59: the guest tracks by order number and phone together.</summary>
+    [HttpGet("track")]
+    [ProducesResponseType<TrackedOrder>(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Track([FromQuery] string? orderNumber, [FromQuery] string? phone, CancellationToken cancellationToken)
+    {
+        var order = await sender.Send(new TrackOrderQuery(orderNumber ?? string.Empty, phone ?? string.Empty), cancellationToken);
+
+        return order is null
+            ? Problem(
+                statusCode: StatusCodes.Status404NotFound,
+                title: "No order matches those details.",
+                extensions: new Dictionary<string, object?> { ["code"] = "order.not_found" })
+            : Ok(order);
+    }
 }
 
 public sealed record CreateOrderRequest(CustomerBody Customer, AddressBody Address, string? Notes, string? CouponCode, IReadOnlyList<ItemBody> Items);
