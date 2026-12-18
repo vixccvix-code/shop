@@ -1,3 +1,4 @@
+using Shop.Application.Catalog.Public;
 using Shop.Domain.Catalog;
 
 namespace Shop.Application.Common.Interfaces;
@@ -16,6 +17,9 @@ public interface IProductRepository
 
     /// <summary>08's admin list: filters, sort and one page, plus the total for the pager.</summary>
     Task<(IReadOnlyList<Product> Items, int Total)> ListAsync(Catalog.Products.ProductListQuery query, CancellationToken cancellationToken);
+
+    /// <summary>08: the counters, brand list and price range the PLP shows beside its filters.</summary>
+    Task<PublicFacets> FacetsAsync(Catalog.Products.ProductListQuery query, CancellationToken cancellationToken);
 
     Task<bool> SkuExistsAsync(string sku, Guid? exceptProductId, CancellationToken cancellationToken);
 

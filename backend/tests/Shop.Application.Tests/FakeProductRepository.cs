@@ -39,6 +39,11 @@ internal sealed class FakeProductRepository : IProductRepository
         ProductListQuery query,
         CancellationToken cancellationToken) => Task.FromResult<(IReadOnlyList<Product>, int)>(([], 0));
 
+    public Task<Shop.Application.Catalog.Public.PublicFacets> FacetsAsync(
+        Shop.Application.Catalog.Products.ProductListQuery query,
+        CancellationToken cancellationToken) =>
+        Task.FromResult(new Shop.Application.Catalog.Public.PublicFacets([], 0m, 0m, 0, 0, 0));
+
     public Task<bool> SkuExistsAsync(string sku, Guid? exceptProductId, CancellationToken cancellationToken) =>
         Task.FromResult(OtherSku is not null && string.Equals(OtherSku, sku, StringComparison.Ordinal));
 

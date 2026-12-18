@@ -35,6 +35,44 @@ public sealed class ProductRepository(ShopDbContext database) : IProductReposito
             .Include(product => product.Images)
             .FirstOrDefaultAsync(product => product.Id == id && !product.IsDeleted, cancellationToken);
 
+    /// <summary>
+    /// 08's facets: the brands with their counts, the price range and the counters, all over the same
+    /// filtered set as the page. The brand grouping happens in memory because the count of brands is
+    /// small and grouping through a navigation in SQL does not translate cleanly here.
+    /// </summary>
+    public async Task<Shop.Application.Catalog.Public.PublicFacets> FacetsAsync(
+        Shop.Application.Catalog.Products.ProductListQuery query,
+        CancellationToken cancellationToken)
+    {
+        var filtered = await FilteredAsync(query, cancellationToken);
+
+        if (filtered is null)
+        {
+            return new Shop.Application.Catalog.Public.PublicFacets([], 0m, 0m, 0, 0, 0);
+        }
+
+        var brandRows = await filtered
+            .Where(product => product.BrandId != null)
+            .Select(product => new { BrandId = product.BrandId!.Value, Name = product.Brand!.NameAr })
+            .ToListAsync(cancellationToken);
+
+        var brands = brandRows
+            .GroupBy(row => row.BrandId)
+            .Select(group => new Shop.Application.Catalog.Public.FacetBrand(group.Key, group.First().Name, group.Count()))
+            .OrderByDescending(brand => brand.Count)
+            .ThenBy(brand => brand.Name, StringComparer.Ordinal)
+            .ToList();
+
+        var total = await filtered.CountAsync(cancellationToken);
+        var onSale = await filtered.CountAsync(product => product.SalePrice < product.Price, cancellationToken);
+        var inStock = await filtered.CountAsync(product => product.StockQty > 0, cancellationToken);
+
+        var minPrice = total == 0 ? 0m : await filtered.MinAsync(product => product.SalePrice, cancellationToken);
+        var maxPrice = total == 0 ? 0m : await filtered.MaxAsync(product => product.SalePrice, cancellationToken);
+
+        return new Shop.Application.Catalog.Public.PublicFacets(brands, minPrice, maxPrice, total, onSale, inStock);
+    }
+
     public Task<bool> SkuExistsAsync(string sku, Guid? exceptProductId, CancellationToken cancellationToken) =>
         database.Products.AnyAsync(
             product => product.Sku == sku && (exceptProductId == null || product.Id != exceptProductId),
@@ -51,6 +89,40 @@ public sealed class ProductRepository(ShopDbContext database) : IProductReposito
     public async Task<(IReadOnlyList<Product> Items, int Total)> ListAsync(
         ProductListQuery query,
         CancellationToken cancellationToken)
+    {
+        var products = await FilteredAsync(query, cancellationToken);
+
+        if (products is null)
+        {
+            return ([], 0);
+        }
+
+        var total = await products.CountAsync(cancellationToken);
+
+        products = query.Sort switch
+        {
+            ProductSort.PriceAsc => products.OrderBy(product => product.SalePrice).ThenBy(product => product.Id),
+            ProductSort.PriceDesc => products.OrderByDescending(product => product.SalePrice).ThenBy(product => product.Id),
+            ProductSort.BestSelling => products.OrderByDescending(product => product.SalesCount).ThenBy(product => product.Id),
+            ProductSort.Discount => products
+                .OrderByDescending(product => product.Price == 0m ? 0m : (product.Price - product.SalePrice) / product.Price)
+                .ThenBy(product => product.Id),
+            _ => products.OrderByDescending(product => product.CreatedAt).ThenBy(product => product.Id)
+        };
+
+        var items = await products
+            .Skip((query.Page - 1) * query.PageSize)
+            .Take(query.PageSize)
+            .ToListAsync(cancellationToken);
+
+        return (items, total);
+    }
+
+    /// <summary>
+    /// Every filter 08 lists, in one place, so the list and its facets cannot drift apart. Null means the
+    /// filter can match nothing (an unknown tag), which the caller turns into an empty page.
+    /// </summary>
+    private async Task<IQueryable<Product>?> FilteredAsync(ProductListQuery query, CancellationToken cancellationToken)
     {
         var products = database.Products.AsNoTracking().Where(product => !product.IsDeleted);
 
@@ -110,7 +182,7 @@ public sealed class ProductRepository(ShopDbContext database) : IProductReposito
 
             if (tagId is null)
             {
-                return ([], 0);
+                return null;
             }
 
             products = products.Where(product => product.Tags.Any(link => link.TagId == tagId.Value));
@@ -128,25 +200,8 @@ public sealed class ProductRepository(ShopDbContext database) : IProductReposito
             }
         }
 
-        var total = await products.CountAsync(cancellationToken);
 
-        products = query.Sort switch
-        {
-            ProductSort.PriceAsc => products.OrderBy(product => product.SalePrice).ThenBy(product => product.Id),
-            ProductSort.PriceDesc => products.OrderByDescending(product => product.SalePrice).ThenBy(product => product.Id),
-            ProductSort.BestSelling => products.OrderByDescending(product => product.SalesCount).ThenBy(product => product.Id),
-            ProductSort.Discount => products
-                .OrderByDescending(product => product.Price == 0m ? 0m : (product.Price - product.SalePrice) / product.Price)
-                .ThenBy(product => product.Id),
-            _ => products.OrderByDescending(product => product.CreatedAt).ThenBy(product => product.Id)
-        };
-
-        var items = await products
-            .Skip((query.Page - 1) * query.PageSize)
-            .Take(query.PageSize)
-            .ToListAsync(cancellationToken);
-
-        return (items, total);
+        return products;
     }
 
     public Task<int> NextImageSortOrderAsync(Guid productId, CancellationToken cancellationToken) =>

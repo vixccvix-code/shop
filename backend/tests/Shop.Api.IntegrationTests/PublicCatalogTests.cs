@@ -88,6 +88,65 @@ public sealed class PublicCatalogTests : IClassFixture<ShopApiFactory>, IAsyncLi
     }
 
     [Fact]
+    public async Task The_list_filters_sorts_and_returns_facets()
+    {
+        await SeedProductAsync(published: true);
+
+        var response = await _factory.CreateClient().GetAsync($"/api/v1/products?q=تي شيرت&sort=price_asc&page=1&pageSize=5");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var items = body.GetProperty("items");
+
+        Assert.True(items.GetArrayLength() >= 1);
+
+        var card = items.EnumerateArray().First();
+        Assert.Equal(_slug, card.GetProperty("slug").GetString());
+        Assert.Equal(160m, card.GetProperty("salePrice").GetDecimal());
+        Assert.Equal("low", card.GetProperty("stockStatus").GetString());
+
+        // 08: the facets travel with the list, not in a second request.
+        var facets = body.GetProperty("facets");
+        Assert.True(facets.GetProperty("total").GetInt32() >= 1);
+        Assert.True(facets.GetProperty("inStock").GetInt32() >= 1);
+        Assert.True(facets.GetProperty("minPrice").GetDecimal() <= facets.GetProperty("maxPrice").GetDecimal());
+    }
+
+    [Fact]
+    public async Task A_draft_product_is_not_in_the_public_list()
+    {
+        await SeedProductAsync(published: false);
+
+        var body = await (await _factory.CreateClient().GetAsync($"/api/v1/products?q={_slug}")).Content.ReadFromJsonAsync<JsonElement>();
+
+        Assert.Equal(0, body.GetProperty("total").GetInt32());
+    }
+
+    [Fact]
+    public async Task An_unknown_sort_is_refused()
+    {
+        var response = await _factory.CreateClient().GetAsync("/api/v1/products?sort=cheapest");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("products.sort_unknown", problem.GetProperty("code").GetString());
+    }
+
+    [Fact]
+    public async Task An_unknown_category_slug_is_a_404_and_suggestions_answer_without_one()
+    {
+        var client = _factory.CreateClient();
+
+        var category = await client.GetAsync($"/api/v1/categories/no-such-{Guid.NewGuid():N}");
+        Assert.Equal(HttpStatusCode.NotFound, category.StatusCode);
+
+        var suggestions = await client.GetAsync("/api/v1/search/suggest?q=تي");
+        Assert.Equal(HttpStatusCode.OK, suggestions.StatusCode);
+        Assert.Equal(JsonValueKind.Array, (await suggestions.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("items").ValueKind);
+    }
+
+    [Fact]
     public async Task A_draft_product_is_a_404_on_the_storefront()
     {
         await SeedProductAsync(published: false);
