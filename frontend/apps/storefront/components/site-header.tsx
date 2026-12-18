@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { MegaMenu } from './mega-menu';
+import { SearchBox } from './search-box';
 import type { CategoryNode } from '@/lib/catalog';
 import type { PublicIdentity } from '@/lib/theme';
 
@@ -33,16 +34,9 @@ export function SiteHeader({ identity, categories }: { identity: PublicIdentity;
           )}
         </Link>
 
-        <form action="/search" className="hidden flex-1 items-center md:flex">
-          <div className="flex w-full items-center gap-2 rounded-full border border-border bg-page px-4 py-2">
-            <span aria-hidden className="text-content-muted">⌕</span>
-            <input
-              name="q"
-              placeholder="ابحث عن منتج أو قسم"
-              className="w-full bg-transparent text-sm outline-none placeholder:text-content-muted"
-            />
-          </div>
-        </form>
+        <div className="hidden flex-1 md:block">
+          <SearchBox placeholder="ابحث عن منتج أو قسم" />
+        </div>
 
         <div className="ms-auto flex items-center gap-4 text-sm text-content-secondary">
           <Link href="/wishlist" className="hover:text-brand-600">
@@ -79,10 +73,7 @@ export function SiteHeader({ identity, categories }: { identity: PublicIdentity;
 
       {/* Mobile: search under the compact bar (04 §1.5). */}
       <div className="border-t border-border px-4 py-2 md:hidden">
-        <form action="/search" className="flex items-center gap-2 rounded-full border border-border bg-page px-3 py-1.5">
-          <span aria-hidden className="text-content-muted">⌕</span>
-          <input name="q" placeholder="ابحث" className="w-full bg-transparent text-sm outline-none" />
-        </form>
+        <SearchBox placeholder="ابحث" compact />
       </div>
     </header>
   );
