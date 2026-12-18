@@ -9,20 +9,20 @@ namespace Shop.Infrastructure.Persistence;
 public sealed class StaffUserStore(ShopDbContext database, IPasswordHasher<AppUser> hasher) : IStaffUserStore
 {
     public async Task<IReadOnlyList<StaffUserRow>> UsersAsync(CancellationToken cancellationToken) =>
+        // An inner join on purpose: this is the staff screen, so an account with no role at all (a customer
+        // who registered, a seed account) is not staff and does not belong in the list.
         await (
             from user in database.Users.AsNoTracking()
-            join userRole in database.UserRoles on user.Id equals userRole.UserId into roles
-            from userRole in roles.DefaultIfEmpty()
-            join role in database.Roles on userRole.RoleId equals role.Id into named
-            from role in named.DefaultIfEmpty()
-            where role == null || role.NormalizedName != SeedData.Customer.ToUpperInvariant()
+            join userRole in database.UserRoles on user.Id equals userRole.UserId
+            join role in database.Roles on userRole.RoleId equals role.Id
+            where role.NormalizedName != SeedData.Customer.ToUpperInvariant()
             orderby user.CreatedAt descending
             select new StaffUserRow(
                 user.Id,
                 user.UserName ?? string.Empty,
                 user.Email ?? string.Empty,
-                userRole == null ? Guid.Empty : userRole.RoleId,
-                role == null ? "—" : role.Name!,
+                userRole.RoleId,
+                role.Name!,
                 user.LockoutEnd == null || user.LockoutEnd < DateTimeOffset.UtcNow,
                 user.CreatedAt))
             .ToListAsync(cancellationToken);
