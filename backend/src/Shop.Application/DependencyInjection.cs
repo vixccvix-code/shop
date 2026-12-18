@@ -1,5 +1,7 @@
+using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
+using Shop.Application.Common.Behaviours;
 
 namespace Shop.Application;
 
@@ -15,6 +17,10 @@ public static class DependencyInjection
         // transaction) hang off it in T102 onward.
         services.AddMediatR(configuration =>
             configuration.RegisterServicesFromAssembly(typeof(DependencyInjection).Assembly));
+
+        // T102: validators are discovered from this assembly and run before any handler.
+        services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly);
+        services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
 
         return services;
     }

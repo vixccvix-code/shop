@@ -24,6 +24,8 @@ public static class DependencyInjection
             .UseNpgsql(connectionString, ShopDbContextFactory.ConfigureNpgsql)
             .UseSnakeCaseNamingConvention());
 
+        services.AddScoped<IProductRepository, ProductRepository>();
+
         services
             .AddIdentityCore<AppUser>(options =>
             {
