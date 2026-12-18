@@ -142,7 +142,7 @@ export function ProductCarousel({
 
       <div className="flex snap-x gap-3 overflow-x-auto pb-2">
         {products.map((product) => (
-          <div key={product.id} className="w-40 shrink-0 snap-start sm:w-48">
+          <div key={product.id} className="w-[10rem] shrink-0 snap-start sm:w-[12rem]">
             <ProductCard product={product} />
           </div>
         ))}

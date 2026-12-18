@@ -34,7 +34,7 @@ export function FilterSidebar({ facets, params, basePath }: { facets: Facets; pa
   const inStock = params.inStock === 'true';
 
   return (
-    <aside className="hidden w-56 shrink-0 flex-col gap-5 md:flex">
+    <aside className="hidden w-[14rem] shrink-0 flex-col gap-5 md:flex">
       {facets.brands.length > 0 ? (
       <section>
         <h3 className="mb-2 text-sm font-semibold text-content-primary">البراند</h3>

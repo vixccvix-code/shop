@@ -271,7 +271,7 @@ export function BannersScreen({ banners }: { banners: BannerView[] }) {
                 )}
               </div>
             </div>
-            <div className="w-32">
+            <div className="w-[8rem]">
               <p className="mb-1 text-xs text-content-secondary">معاينة الموبايل</p>
               <div className="flex aspect-[4/5] items-center justify-center overflow-hidden rounded-md border border-border bg-page">
                 {form.imageMobileUrl ? (

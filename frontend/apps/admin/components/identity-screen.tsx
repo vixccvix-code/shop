@@ -174,7 +174,7 @@ export function IdentityScreen({ identity, initialPreview }: { identity: Identit
                 onChange={(event) => setBrandColor(event.target.value.toUpperCase())}
                 className="h-10 w-16 rounded-md border border-border"
               />
-              <Input dir="ltr" className="h-10 w-32" value={brandColor} onChange={(event) => setBrandColor(event.target.value.toUpperCase())} />
+              <Input dir="ltr" className="h-10 w-[8rem]" value={brandColor} onChange={(event) => setBrandColor(event.target.value.toUpperCase())} />
               {preview ? (
                 <Badge variant={preview.contrast.pass ? 'success' : 'danger'}>
                   {preview.contrast.pass ? 'مطابق لـ WCAG AA' : 'غير مطابق'}

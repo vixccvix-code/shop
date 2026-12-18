@@ -15,6 +15,8 @@ To remove it all, in one transaction:
 
 ```sql
 BEGIN;
+DELETE FROM home_sections      WHERE id::text LIKE '5a1f0000-%';
+DELETE FROM banners            WHERE id::text LIKE '5a1f0000-%';
 DELETE FROM product_categories WHERE product_id IN (SELECT id FROM products WHERE sku LIKE 'SAMPLE-%');
 DELETE FROM product_images     WHERE product_id IN (SELECT id FROM products WHERE sku LIKE 'SAMPLE-%');
 DELETE FROM product_tags       WHERE product_id IN (SELECT id FROM products WHERE sku LIKE 'SAMPLE-%');
@@ -23,6 +25,10 @@ DELETE FROM categories         WHERE slug LIKE 'sample-%';
 DELETE FROM brands             WHERE slug LIKE 'sample-%';
 COMMIT;
 ```
+
+It also seeds a homepage — two hero banners, a promo row and a best-selling carousel — with banner
+images under `/uploads/seed/banners/`, so the storefront has something to show before the owner publishes
+their own.
 
 The sample rows are not test fixtures: the automated tests create and delete their own rows and do not
 depend on these. Deleting the sample data cannot break a test.

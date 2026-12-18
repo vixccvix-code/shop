@@ -29,7 +29,7 @@ export function MegaMenu({ categories }: { categories: CategoryNode[] }) {
 
       {open ? (
         <div className="absolute start-0 top-full z-40 mt-1 flex w-[900px] max-w-[95vw] gap-6 rounded-lg border border-border bg-surface p-5 shadow-e3">
-          <ul className="w-52 shrink-0 border-e border-border pe-4">
+          <ul className="w-[13rem] shrink-0 border-e border-border pe-4">
             {categories.map((category) => (
               <li key={category.id}>
                 <Link href={`/c/${category.slug}`} className="block rounded-sm px-2 py-1.5 text-sm text-content-primary hover:bg-brand-50">

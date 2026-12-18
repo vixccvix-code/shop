@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Shop.Domain.Catalog;
+using Shop.Domain.Content;
 
 namespace Shop.Infrastructure.Persistence;
 
@@ -16,8 +17,22 @@ public sealed class SampleCatalogSeeder(ShopDbContext database, ILogger<SampleCa
 
     public async Task SeedAsync(CancellationToken cancellationToken)
     {
-        if (await database.Products.AnyAsync(product => !product.IsDeleted, cancellationToken))
+        // The two halves are guarded separately: a database that already has products may still have no
+        // homepage, and the homepage is what makes the storefront look like a shop.
+        var hasProducts = await database.Products.AnyAsync(product => !product.IsDeleted, cancellationToken);
+        var hasHomepage = await database.HomeSections.AnyAsync(cancellationToken);
+
+        if (hasProducts && hasHomepage)
         {
+            return;
+        }
+
+        // A catalog that is already there but no homepage: add just the homepage.
+        if (hasProducts)
+        {
+            AddHomepage(database);
+            await database.SaveChangesAsync(cancellationToken);
+            logger.LogInformation("Sample homepage seeded.");
             return;
         }
 
@@ -231,8 +246,113 @@ public sealed class SampleCatalogSeeder(ShopDbContext database, ILogger<SampleCa
             bags.Id,
             "seed/tote-canvas.webp");
 
+        AddHomepage(database);
         await database.SaveChangesAsync(cancellationToken);
         logger.LogInformation("Sample catalog seeded.");
+    }
+
+    /// <summary>
+    /// A homepage that shows something: two hero banners, a promo row and a carousel of the newest
+    /// products. Also sample data, also removable with the statement in database/SAMPLE-DATA.md.
+    /// </summary>
+    private static void AddHomepage(ShopDbContext database)
+    {
+        var heroTees = new Banner
+        {
+            Id = Guid.Parse("5a1f0000-0000-4000-8000-000000000301"),
+            TitleAr = "قطن مصري 100%",
+            SubtitleAr = "تي شيرتات وبناطيل بأسعار تبدأ من 320 ج.م",
+            ButtonTextAr = "تسوق الآن",
+            ImageDesktopUrl = "/uploads/seed/banners/hero-tees.webp",
+            ImageMobileUrl = "/uploads/seed/banners/hero-tees-mobile.webp",
+            BgToken = BannerToken.GradientCool,
+            BadgeTextAr = "خصم حتى 20%",
+            BadgeToken = BannerToken.DangerSoft,
+            Placement = BannerPlacement.Hero,
+            LinkType = LinkType.Url,
+            LinkTarget = "/c/sample-tshirts",
+            SortOrder = 0,
+            IsActive = true,
+            CreatedAt = SeededAt,
+            UpdatedAt = SeededAt
+        };
+
+        var heroBags = new Banner
+        {
+            Id = Guid.Parse("5a1f0000-0000-4000-8000-000000000302"),
+            TitleAr = "شنط كتان طبيعي",
+            SubtitleAr = "خفيفة وقوية، تكفي أغراضك اليومية",
+            ButtonTextAr = "اكتشف الشنط",
+            ImageDesktopUrl = "/uploads/seed/banners/hero-bags.webp",
+            ImageMobileUrl = "/uploads/seed/banners/hero-bags-mobile.webp",
+            BgToken = BannerToken.SuccessSoft,
+            BadgeTextAr = "وصل حديثًا",
+            BadgeToken = BannerToken.WarningSoft,
+            Placement = BannerPlacement.Hero,
+            LinkType = LinkType.Url,
+            LinkTarget = "/c/sample-bags",
+            SortOrder = 1,
+            IsActive = true,
+            CreatedAt = SeededAt,
+            UpdatedAt = SeededAt
+        };
+
+        var promo = new Banner
+        {
+            Id = Guid.Parse("5a1f0000-0000-4000-8000-000000000303"),
+            TitleAr = "عروض نهاية الأسبوع",
+            SubtitleAr = "على البناطيل والتيشيرتات",
+            ButtonTextAr = "تسوق العروض",
+            ImageDesktopUrl = "/uploads/seed/banners/hero-bags.webp",
+            BgToken = BannerToken.AccentSoft,
+            BadgeTextAr = "لفترة محدودة",
+            BadgeToken = BannerToken.DangerSoft,
+            Placement = BannerPlacement.PromoRow,
+            LinkType = LinkType.Url,
+            LinkTarget = "/c/sample-trousers",
+            SortOrder = 0,
+            IsActive = true,
+            CreatedAt = SeededAt,
+            UpdatedAt = SeededAt
+        };
+
+        database.Banners.AddRange(heroTees, heroBags, promo);
+
+        database.HomeSections.AddRange(
+            new HomeSection
+            {
+                Id = Guid.Parse("5a1f0000-0000-4000-8000-000000000401"),
+                Type = SectionType.HeroSlider,
+                TitleAr = "عروض الأسبوع",
+                Config = $"{{\"bannerIds\":[\"{heroTees.Id}\",\"{heroBags.Id}\"],\"autoplayMs\":5000}}",
+                SortOrder = 0,
+                IsVisible = true,
+                CreatedAt = SeededAt,
+                UpdatedAt = SeededAt
+            },
+            new HomeSection
+            {
+                Id = Guid.Parse("5a1f0000-0000-4000-8000-000000000402"),
+                Type = SectionType.PromoBannerRow,
+                TitleAr = "عروض مختارة",
+                Config = $"{{\"bannerIds\":[\"{promo.Id}\"]}}",
+                SortOrder = 1,
+                IsVisible = true,
+                CreatedAt = SeededAt,
+                UpdatedAt = SeededAt
+            },
+            new HomeSection
+            {
+                Id = Guid.Parse("5a1f0000-0000-4000-8000-000000000403"),
+                Type = SectionType.ProductCarousel,
+                TitleAr = "الأكثر مبيعًا",
+                SeeAllLink = "/new",
+                Config = "{\"source\":\"best_selling\",\"limit\":8}",
+                SortOrder = 2,
+                IsVisible = true,
+                CreatedAt = SeededAt,
+                UpdatedAt = SeededAt
+            });
     }
 
     private static void AddProduct(ShopDbContext database, Product product, Guid categoryId, string imagePath)

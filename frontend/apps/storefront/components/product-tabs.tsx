@@ -50,7 +50,7 @@ export function ProductTabs({
             <tbody>
               {specifications.map((specification) => (
                 <tr key={specification.labelAr} className="border-b border-border last:border-0">
-                  <th className="w-40 py-1.5 text-start font-medium text-content-secondary">{specification.labelAr}</th>
+                  <th className="w-[10rem] py-1.5 text-start font-medium text-content-secondary">{specification.labelAr}</th>
                   <td className="py-1.5">{specification.valueAr}</td>
                 </tr>
               ))}
