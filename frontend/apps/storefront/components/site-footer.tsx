@@ -1,0 +1,57 @@
+import Link from 'next/link';
+import type { CategoryNode } from '@/lib/catalog';
+import type { PublicIdentity } from '@/lib/theme';
+
+/**
+ * 04 §3: about, customer service, categories, social, payment. Cash on delivery only (BR-9), and no
+ * mention of tax anywhere, which is also BR-9.
+ */
+export function SiteFooter({ identity, categories }: { identity: PublicIdentity; categories: CategoryNode[] }) {
+  return (
+    <footer className="mt-10 border-t border-border bg-surface">
+      <div className="mx-auto grid max-w-[1320px] grid-cols-2 gap-6 px-4 py-8 md:grid-cols-4">
+        <div>
+          <p className="mb-2 text-base font-bold text-content-primary">{identity.storeName}</p>
+          <p className="text-sm text-content-secondary">متجر عربي يبيع بالعربي، والتوصيل لكل المحافظات.</p>
+        </div>
+
+        <div>
+          <p className="mb-2 text-sm font-semibold text-content-primary">خدمة العملاء</p>
+          <ul className="flex flex-col gap-1 text-sm text-content-secondary">
+            <li><Link href="/p/shipping" className="hover:text-brand-600">التوصيل</Link></li>
+            <li><Link href="/p/returns" className="hover:text-brand-600">الاستبدال والاسترجاع</Link></li>
+            <li><Link href="/p/contact" className="hover:text-brand-600">اتصل بنا</Link></li>
+            <li><Link href="/p/faq" className="hover:text-brand-600">الأسئلة الشائعة</Link></li>
+          </ul>
+        </div>
+
+        <div>
+          <p className="mb-2 text-sm font-semibold text-content-primary">الأقسام</p>
+          <ul className="flex flex-col gap-1 text-sm text-content-secondary">
+            {categories.slice(0, 5).map((category) => (
+              <li key={category.id}>
+                <Link href={`/c/${category.slug}`} className="hover:text-brand-600">
+                  {category.nameAr}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div>
+          <p className="mb-2 text-sm font-semibold text-content-primary">تابعنا</p>
+          <div className="flex gap-3 text-sm text-content-secondary">
+            <span>فيسبوك</span>
+            <span>إنستجرام</span>
+            <span>واتساب</span>
+          </div>
+          <p className="mt-4 text-sm text-content-secondary">طرق الدفع: الدفع عند الاستلام</p>
+        </div>
+      </div>
+
+      <div className="border-t border-border py-3 text-center text-xs text-content-muted">
+        جميع الحقوق محفوظة {identity.storeName} {new Date().getFullYear()}
+      </div>
+    </footer>
+  );
+}
