@@ -276,7 +276,20 @@ app.UseAuthorization();
 app.UseStaticFiles();
 
 app.MapControllers();
+// T604: three answers, because a monitor needs to tell "the process is alive" from "it can serve".
+//   /health/live   — the process answers at all; a restart is the right response to a failure here.
+//   /health/ready  — the database and the storage answer; a load balancer should take this node out.
+//   /health        — the same checks, for anything that only knows one path.
 app.MapHealthChecks("/health");
+app.MapHealthChecks("/health/live", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
+{
+    // Liveness must not depend on the database: a database outage is not a reason to restart a healthy process.
+    Predicate = _ => false
+});
+app.MapHealthChecks("/health/ready", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("ready")
+});
 
 // Seed the first admin from configuration when enabled (dev/staging only).
 if (app.Configuration.GetValue<bool>("Seed:Enabled"))
