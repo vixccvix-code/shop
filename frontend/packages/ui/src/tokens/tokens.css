@@ -1,0 +1,153 @@
+/*
+ * 03-design-system.md — Design tokens (T006)
+ *
+ * Layer 1 primitive tokens hold raw values and are never used directly in components.
+ * Layer 2 semantic tokens are what components use.
+ * Values are hex on purpose: BR-8 injects the runtime brand colour as hex CSS variables
+ * from the server, so the token format has to match what the admin can produce.
+ * Dark mode redefines the semantic layer only.
+ */
+
+:root {
+  /* Layer 1 — colour scales (03 §2) */
+  --brand-50: #eef4ff;
+  --brand-100: #dce8ff;
+  --brand-200: #b9d2ff;
+  --brand-300: #8cb4ff;
+  --brand-400: #5c93f5;
+  --brand-500: #2f6fde;
+  --brand-600: #1f57be;
+  --brand-700: #1b4a9e;
+  --brand-800: #183f82;
+  --brand-900: #14315f;
+
+  --accent-50: #fdf2f8;
+  --accent-100: #fce7f3;
+  --accent-200: #f9cfe8;
+  --accent-300: #f4a8d4;
+  --accent-400: #eb78b8;
+  --accent-500: #d94a99;
+  --accent-600: #b8337d;
+  --accent-700: #922a65;
+  --accent-800: #732553;
+  --accent-900: #4d1936;
+
+  --danger-50: #fef2f2;
+  --danger-100: #fee2e2;
+  --danger-200: #fecaca;
+  --danger-300: #fca5a5;
+  --danger-400: #f87171;
+  --danger-500: #e11d48;
+  --danger-600: #be123c;
+  --danger-700: #9f1239;
+  --danger-800: #881337;
+  --danger-900: #4c0519;
+
+  --success-50: #ecfdf5;
+  --success-100: #d1fae5;
+  --success-200: #a7f3d0;
+  --success-300: #6ee7b7;
+  --success-400: #34d399;
+  --success-500: #16a34a;
+  --success-600: #15803d;
+  --success-700: #166534;
+  --success-800: #14532d;
+  --success-900: #052e16;
+
+  --warning-50: #fffbeb;
+  --warning-100: #fef3c7;
+  --warning-200: #fde68a;
+  --warning-300: #fcd34d;
+  --warning-400: #fbbf24;
+  --warning-500: #f59e0b;
+  --warning-600: #d97706;
+  --warning-700: #b45309;
+  --warning-800: #92400e;
+  --warning-900: #78350f;
+
+  --neutral-50: #f8fafc;
+  --neutral-100: #f1f5f9;
+  --neutral-200: #e2e8f0;
+  --neutral-300: #cbd5e1;
+  --neutral-400: #94a3b8;
+  --neutral-500: #64748b;
+  --neutral-600: #475569;
+  --neutral-700: #334155;
+  --neutral-800: #1e293b;
+  --neutral-900: #0f172a;
+
+  /* Layer 1 — radius, shadow, motion, z-index, type (03 §2) */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-2xl: 28px;
+  --radius-full: 9999px;
+
+  --shadow-e0: none;
+  --shadow-e1: 0 1px 2px rgb(15 23 42 / 0.06);
+  --shadow-e2: 0 4px 12px rgb(15 23 42 / 0.08);
+  --shadow-e3: 0 12px 32px rgb(15 23 42 / 0.12);
+
+  --motion-fast: 120ms;
+  --motion-base: 200ms;
+  --motion-slow: 320ms;
+  --easing-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --z-dropdown: 1000;
+  --z-sticky: 1100;
+  --z-drawer: 1200;
+  --z-modal: 1300;
+  --z-toast: 1400;
+
+  /* Arabic family is chosen from the admin at runtime (BR-8); this is the build-time default. */
+  --font-arabic: 'Cairo', system-ui, 'Segoe UI', Tahoma, sans-serif;
+  --font-latin: 'Inter', system-ui, 'Segoe UI', Tahoma, sans-serif;
+
+  /* Layer 2 — semantic (light) */
+  --bg-page: var(--neutral-50);
+  --bg-surface: #ffffff;
+  --bg-subtle: var(--neutral-100);
+  --border: var(--neutral-200);
+  --text-primary: var(--neutral-900);
+  --text-secondary: var(--neutral-600);
+  --text-muted: var(--neutral-500);
+  --brand: var(--brand-600);
+  --brand-hover: var(--brand-700);
+  --brand-soft: var(--brand-50);
+  --accent: var(--accent-500);
+  --price: var(--danger-600);
+  --discount-badge-bg: var(--danger-600);
+  --discount-badge-fg: #ffffff;
+  --success: var(--success-600);
+  --success-soft: var(--success-50);
+  --warning: var(--warning-600);
+  --warning-soft: var(--warning-50);
+  --danger: var(--danger-600);
+  --danger-soft: var(--danger-50);
+  --focus-ring: rgb(47 111 222 / 0.4);
+}
+
+[data-theme='dark'] {
+  --bg-page: var(--neutral-900);
+  --bg-surface: var(--neutral-800);
+  --bg-subtle: rgb(51 65 85 / 0.5);
+  --border: var(--neutral-700);
+  --text-primary: var(--neutral-50);
+  --text-secondary: var(--neutral-300);
+  --text-muted: var(--neutral-400);
+  --brand: var(--brand-400);
+  --brand-hover: var(--brand-300);
+  --brand-soft: var(--brand-900);
+  --accent: var(--accent-400);
+  --price: var(--danger-400);
+  --discount-badge-bg: var(--danger-500);
+  --discount-badge-fg: #ffffff;
+  --success: var(--success-400);
+  --success-soft: var(--success-900);
+  --warning: var(--warning-400);
+  --warning-soft: var(--warning-900);
+  --danger: var(--danger-400);
+  --danger-soft: var(--danger-900);
+  --focus-ring: rgb(92 147 245 / 0.5);
+}
