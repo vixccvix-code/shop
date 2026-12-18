@@ -29,6 +29,7 @@ public sealed class StorefrontRevalidator(
         try
         {
             var client = httpClientFactory.CreateClient(nameof(StorefrontRevalidator));
+            logger.LogInformation("Revalidating {Tags} on the storefront at {BaseUrl}.", string.Join(',', tags), baseUrl);
             await client.PostAsJsonAsync(
                 $"{baseUrl.TrimEnd('/')}/internal/revalidate",
                 new { tags, secret },
