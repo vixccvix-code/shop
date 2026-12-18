@@ -142,7 +142,14 @@ public sealed class ProductRepository(ShopDbContext database) : IProductReposito
     /// </summary>
     private async Task<IQueryable<Product>?> FilteredAsync(ProductListQuery query, CancellationToken cancellationToken)
     {
-        var products = database.Products.AsNoTracking().Where(product => !product.IsDeleted);
+        // The cards the list returns carry the brand name and the main image, so both are loaded here;
+        // split queries keep the two collections from multiplying each other's rows.
+        var products = database.Products
+            .AsNoTracking()
+            .AsSplitQuery()
+            .Include(product => product.Brand)
+            .Include(product => product.Images)
+            .Where(product => !product.IsDeleted);
 
         if (query.Status is { } status)
         {

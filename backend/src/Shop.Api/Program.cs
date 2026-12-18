@@ -182,6 +182,15 @@ if (app.Configuration.GetValue<bool>("Seed:Enabled"))
     await AdminSeeder.SeedAsync(scope.ServiceProvider, app.Configuration, logger);
 }
 
+// SAMPLE DATA: a small presentable catalog so a fresh clone looks like a shop rather than an empty
+// admin. It only runs when the catalog is empty, and every row carries the SAMPLE- SKU prefix.
+using (var seedScope = app.Services.CreateScope())
+{
+    await seedScope.ServiceProvider
+        .GetRequiredService<Shop.Infrastructure.Persistence.SampleCatalogSeeder>()
+        .SeedAsync(CancellationToken.None);
+}
+
 app.Run();
 
 // Needed by WebApplicationFactory in Shop.Api.IntegrationTests.
