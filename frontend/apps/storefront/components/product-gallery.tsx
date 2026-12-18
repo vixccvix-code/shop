@@ -16,7 +16,6 @@ export function ProductGallery({ images, name }: { images: Image[]; name: string
   return (
     <div className="flex flex-col gap-2">
       <div className="aspect-square overflow-hidden rounded-lg border border-border bg-white">
-        {/* eslint-disable-next-line */}
         <img src={current.url} alt={name} className="h-full w-full object-contain" />
       </div>
 
@@ -31,7 +30,6 @@ export function ProductGallery({ images, name }: { images: Image[]; name: string
               aria-pressed={index === active}
               className={`h-16 w-16 shrink-0 overflow-hidden rounded-md border bg-white ${index === active ? 'border-brand-600' : 'border-border'}`}
             >
-              {/* eslint-disable-next-line */}
               <img src={image.thumbUrl ?? image.url} alt="" className="h-full w-full object-contain" />
             </button>
           ))}

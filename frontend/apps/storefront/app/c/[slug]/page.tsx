@@ -5,8 +5,23 @@ import { FilterChips, FilterSidebar } from '@/components/filter-sidebar';
 import { MobileFilterSheet } from '@/components/mobile-filter-sheet';
 import { SortSelect } from '@/components/sort-select';
 import { fetchCategory, fetchProducts } from '@/lib/products';
+import { breadcrumbJsonLd } from '@/lib/structured-data';
+import type { Metadata } from 'next';
 
 type Params = Record<string, string | string[] | undefined>;
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const category = await fetchCategory(slug);
+
+  return category === null
+    ? { title: 'قسم غير موجود' }
+    : {
+        title: category.nameAr,
+        description: category.description ?? `${category.nameAr} — تصفّح المنتجات والأسعار.`,
+        alternates: { canonical: `/c/${category.slug}` }
+      };
+}
 
 /** 04 §4: breadcrumb, the category title with its count, the filter column and a four-column grid. */
 export default async function CategoryPage({
@@ -34,8 +49,12 @@ export default async function CategoryPage({
     q: `بحث: ${String(search.q ?? '')}`
   };
 
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
+  const trail = [{ name: 'الرئيسية', url: baseUrl }, ...category.breadcrumb.map((crumb) => ({ name: crumb.name, url: `${baseUrl}/c/${crumb.slug}` }))];
+
   return (
     <main className="mx-auto flex max-w-[1320px] flex-col gap-4 px-4 py-4">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd(trail)) }} />
       <nav className="flex flex-wrap items-center gap-1 text-xs text-content-secondary">
         <Link href="/" className="hover:text-brand-600">الرئيسية</Link>
         {category.breadcrumb.map((crumb) => (

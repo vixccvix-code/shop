@@ -5,6 +5,7 @@ import { PriceTag, ProductCarousel } from '@shop/ui';
 import { ProductGallery } from '@/components/product-gallery';
 import { ProductTabs } from '@/components/product-tabs';
 import { fetchProduct, fetchStaticPage } from '@/lib/products';
+import { breadcrumbJsonLd, productJsonLd } from '@/lib/structured-data';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -16,7 +17,14 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
   return {
     title: product.seoTitle ?? product.nameAr,
-    description: product.seoDescription ?? product.shortDescAr ?? undefined
+    description: product.seoDescription ?? product.shortDescAr ?? undefined,
+    alternates: { canonical: `/p/${product.slug}` },
+    openGraph: {
+      title: product.seoTitle ?? product.nameAr,
+      description: product.seoDescription ?? product.shortDescAr ?? undefined,
+      images: product.images.map((image) => image.url),
+      type: 'website'
+    }
   };
 }
 
@@ -33,8 +41,18 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     notFound();
   }
 
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
+  const jsonLd = [
+    productJsonLd(product, baseUrl),
+    breadcrumbJsonLd([
+      { name: 'الرئيسية', url: baseUrl },
+      { name: product.nameAr, url: `${baseUrl}/p/${product.slug}` }
+    ])
+  ];
+
   return (
     <main className="mx-auto flex max-w-[1320px] flex-col gap-6 px-4 py-4 pb-24 md:pb-4">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <nav className="flex items-center gap-1 text-xs text-content-secondary">
         <Link href="/" className="hover:text-brand-600">الرئيسية</Link>
         <span aria-hidden>/</span>
