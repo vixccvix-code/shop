@@ -36,6 +36,8 @@ public sealed class ShopDbContext(DbContextOptions<ShopDbContext> options)
 
     public DbSet<StaticPage> StaticPages => Set<StaticPage>();
 
+    public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();
+
     public DbSet<Banner> Banners => Set<Banner>();
 
     public DbSet<HomeSection> HomeSections => Set<HomeSection>();
