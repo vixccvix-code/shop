@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Shop.Domain.Catalog;
 using Shop.Domain.Inventory;
 using Shop.Domain.Content;
+using Shop.Domain.Settings;
 using Shop.Domain.System;
 using Shop.Infrastructure.Identity;
 
@@ -37,6 +38,10 @@ public sealed class ShopDbContext(DbContextOptions<ShopDbContext> options)
     public DbSet<HomeSection> HomeSections => Set<HomeSection>();
 
     public DbSet<MenuItem> MenuItems => Set<MenuItem>();
+
+    public DbSet<ShippingZone> ShippingZones => Set<ShippingZone>();
+
+    public DbSet<StoreSetting> StoreSettings => Set<StoreSetting>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
