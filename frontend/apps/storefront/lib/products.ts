@@ -80,3 +80,50 @@ export async function fetchProducts(search: Record<string, string | string[] | u
 function emptyPage(): ProductPage {
   return { items: [], page: 1, pageSize: 24, total: 0, totalPages: 0, facets: { brands: [], minPrice: 0, maxPrice: 0, total: 0, onSale: 0, inStock: 0 } };
 }
+
+export type ProductSpecification = { labelAr: string; valueAr: string; labelEn: string | null; valueEn: string | null };
+
+export type ProductDetail = {
+  id: string;
+  sku: string;
+  nameAr: string;
+  nameEn: string | null;
+  slug: string;
+  brandNameAr: string | null;
+  shortDescAr: string | null;
+  descriptionAr: string | null;
+  specifications: ProductSpecification[];
+  price: number;
+  salePrice: number;
+  discountPercent: number;
+  inStock: boolean;
+  lowStock: boolean;
+  images: { url: string; thumbUrl: string | null; isMain: boolean }[];
+  categoryIds: string[];
+  seoTitle: string | null;
+  seoDescription: string | null;
+  related: ProductCard[];
+};
+
+export type StaticPage = { slug: string; titleAr: string; contentAr: string | null };
+
+export async function fetchProduct(slug: string): Promise<ProductDetail | null> {
+  try {
+    const response = await fetch(`${apiBaseUrl}/api/v1/products/${slug}`, { next: { revalidate: 30, tags: ['catalog'] } });
+
+    return response.ok ? ((await response.json()) as ProductDetail) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** 04 §2.6: the third tab is the static pages shipping and returns, not a column on the product. */
+export async function fetchStaticPage(slug: string): Promise<StaticPage | null> {
+  try {
+    const response = await fetch(`${apiBaseUrl}/api/v1/pages/${slug}`, { next: { revalidate: 300, tags: ['pages'] } });
+
+    return response.ok ? ((await response.json()) as StaticPage) : null;
+  } catch {
+    return null;
+  }
+}
