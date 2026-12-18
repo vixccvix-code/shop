@@ -15,6 +15,7 @@ type CartView = { lines: ValidatedLine[]; subtotal: number; discountTotal: numbe
 export function CartDrawer() {
   const { items, open, setOpen, setQty, remove } = useCart();
   const [view, setView] = useState<CartView | null>(null);
+  const [pricing, setPricing] = useState(false);
 
   useEffect(() => {
     if (!open || items.length === 0) {
@@ -23,6 +24,7 @@ export function CartDrawer() {
     }
 
     let cancelled = false;
+    setPricing(true);
 
     void (async () => {
       const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:5080'}/api/v1/cart/validate`, {
@@ -31,8 +33,9 @@ export function CartDrawer() {
         body: JSON.stringify(items.map((item) => ({ productId: item.productId, qty: item.qty })))
       }).catch(() => null);
 
-      if (!cancelled && response?.ok) {
-        setView((await response.json()) as CartView);
+      if (!cancelled) {
+        setView(response?.ok ? ((await response.json()) as CartView) : null);
+        setPricing(false);
       }
     })();
 
@@ -50,7 +53,7 @@ export function CartDrawer() {
   return (
     <div className="fixed inset-0 z-50 flex justify-start bg-black/40" onClick={() => setOpen(false)}>
       <aside
-        className="flex h-full w-full max-w-md flex-col bg-surface p-4 shadow-e3"
+        className="flex h-full w-full max-w-md flex-col bg-surface p-4 pb-6 shadow-e3"
         onClick={(event) => event.stopPropagation()}
         aria-label="السلة"
       >
@@ -63,7 +66,7 @@ export function CartDrawer() {
           <p className="rounded-md border border-border bg-page p-4 text-sm text-content-secondary">السلة فاضية.</p>
         ) : (
           <>
-            <ul className="flex flex-1 flex-col gap-2 overflow-y-auto">
+            <ul className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
               {items.map((item) => {
                 const line = view?.lines.find((entry) => entry.productId === item.productId);
 
@@ -97,7 +100,12 @@ export function CartDrawer() {
 
             <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
               <span className="text-sm text-content-secondary">الإجمالي</span>
-              <span className="text-base font-bold text-danger-600">{formatMoney(total)}</span>
+              {/* A total of zero beside a full cart reads as free; until the server has priced it, say so. */}
+              {pricing || view === null ? (
+                <span className="text-sm text-content-muted" data-testid="cart-total">جارٍ حساب الإجمالي…</span>
+              ) : (
+                <span className="text-base font-bold text-danger-600" data-testid="cart-total">{formatMoney(total)}</span>
+              )}
             </div>
 
             <Link

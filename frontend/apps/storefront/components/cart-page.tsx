@@ -11,6 +11,7 @@ type CartView = { lines: ValidatedLine[]; subtotal: number; discountTotal: numbe
 export function CartPage() {
   const { items, setQty, remove } = useCart();
   const [view, setView] = useState<CartView | null>(null);
+  const [pricing, setPricing] = useState(false);
 
   useEffect(() => {
     if (items.length === 0) {
@@ -19,6 +20,7 @@ export function CartPage() {
     }
 
     let cancelled = false;
+    setPricing(true);
 
     void (async () => {
       const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:5080'}/api/v1/cart/validate`, {
@@ -30,6 +32,7 @@ export function CartPage() {
       if (!cancelled && response?.ok) {
         const body = (await response.json()) as CartView;
         setView(body);
+        setPricing(false);
 
         // A line the API dropped no longer exists, so it leaves the cart too.
         for (const id of body.removedProductIds) {
@@ -105,7 +108,7 @@ export function CartPage() {
             </div>
             <div className="mt-2 flex justify-between border-t border-border pt-2 text-base font-bold text-danger-600">
               <span>الإجمالي</span>
-              <span>{formatMoney(total)}</span>
+              <span data-testid="cart-page-total">{pricing || view === null ? 'جارٍ الحساب…' : formatMoney(total)}</span>
             </div>
 
             <Link href="/checkout" className="mt-3 block rounded-md bg-brand-600 px-4 py-2.5 text-center text-sm font-semibold text-white">

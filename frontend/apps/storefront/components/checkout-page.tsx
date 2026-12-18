@@ -28,6 +28,7 @@ export function CheckoutPage() {
   const [quote, setQuote] = useState<Quote | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [order, setOrder] = useState<{ orderNumber: string; total: number } | null>(null);
 
   // The subtotal after the products' own discounts, which is what the shipping threshold compares against.
@@ -45,8 +46,18 @@ export function CheckoutPage() {
       }).catch(() => null);
 
       if (response?.ok) {
-        const body = (await response.json()) as { lines: { lineTotal: number }[] };
+        const body = (await response.json()) as { lines: { lineTotal: number }[]; removedProductIds: string[] };
         setSubtotal(body.lines.reduce((sum, item) => sum + item.lineTotal, 0));
+
+        // A product that has gone since it was added leaves the cart here too, so the order the customer
+        // sends is the order they can actually buy rather than one the server will refuse with a 409.
+        for (const id of body.removedProductIds) {
+          remove(id);
+        }
+
+        if (body.removedProductIds.length > 0) {
+          setNotice('بعض المنتجات لم تعد متاحة وتم حذفها من السلة.');
+        }
       }
     })();
   }, [items]);
@@ -237,6 +248,7 @@ export function CheckoutPage() {
               <span>{formatMoney(total)}</span>
             </div>
 
+            {notice ? <p className="text-xs text-warning-600">{notice}</p> : null}
             {error ? <p className="text-sm text-danger-600">{error}</p> : null}
 
             <button
