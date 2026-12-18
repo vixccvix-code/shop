@@ -75,7 +75,7 @@ export function SearchBox({ placeholder, compact = false }: { placeholder: strin
       </form>
 
       {open && suggestions.length > 0 ? (
-        <ul className="absolute inset-x-0 top-full z-40 mt-1 overflow-hidden rounded-lg border border-border bg-surface shadow-e2">
+        <ul className="absolute inset-x-0 top-full z-40 mt-1 w-full overflow-hidden rounded-lg border border-border bg-surface shadow-e2">
           {suggestions.map((suggestion) => (
             <li key={`${suggestion.type}-${suggestion.slug}-${suggestion.label}`}>
               <Link
