@@ -72,6 +72,20 @@ services:
     depends_on:
       db:
         condition: service_healthy
+  admin:
+    build:
+      context: .
+      dockerfile: frontend/apps/admin/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${ADMIN_PUBLIC_API_URL:-http://localhost:5080}
+    container_name: shop-admin
+    restart: unless-stopped
+    environment:
+      API_INTERNAL_URL: http://api:8080
+    ports:
+    - ${ADMIN_PORT:-3001}:3001
+    depends_on:
+    - api
 volumes:
   db-data: null
   minio-data: null

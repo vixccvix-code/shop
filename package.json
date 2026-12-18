@@ -12,7 +12,10 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "gen:api": "pnpm --filter @shop/api-client run gen"
+    "gen:api": "pnpm --filter @shop/api-client run gen",
+    "dev:admin": "pnpm --filter admin dev",
+    "build:admin": "pnpm --filter admin build",
+    "lint:admin": "pnpm --filter admin lint"
   },
   "devDependencies": {
     "turbo": "^2.5.8"

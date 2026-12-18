@@ -1,0 +1,18 @@
+{
+  "common": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "loading": "Loading…"
+  },
+  "auth": {
+    "title": "Sign in",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "invalid": "Wrong email or password",
+    "forbidden": "This account is not an admin account"
+  },
+  "admin": {
+    "shellPlaceholder": "Admin — the shell is built in T105"
+  }
+}
